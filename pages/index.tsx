@@ -283,40 +283,53 @@ export default function WordFinder() {
                 </p>
               </div>
             ) : (
-              <div className="bg-gray-50 rounded-lg p-4">
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
-                  {results.slice(0, 50).map((result, index) => (
-                    <div
-                      key={`${result.word}-${index}`}
-                      className="bg-white p-3 rounded-md shadow-sm border border-gray-200 hover:border-blue-300 transition-colors"
-                    >
-                      <div className="flex justify-between items-baseline">
-                        <span className="text-lg font-medium text-gray-900">{result.word}</span>
-                        <span className="text-xs text-gray-500 ml-2">{result.length} letters</span>
+              <div className="space-y-6">
+                {Object.entries(
+                  results.reduce<Record<number, WordResult[]>>((groups, result) => {
+                    const length = result.length;
+                    if (!groups[length]) {
+                      groups[length] = [];
+                    }
+                    groups[length].push(result);
+                    return groups;
+                  }, {})
+                )
+                  .sort(([a], [b]) => parseInt(a) - parseInt(b))
+                  .map(([length, words]) => (
+                    <div key={length} className="space-y-2">
+                      <div className="flex items-center justify-between">
+                        <h3 className="text-lg font-semibold text-gray-900">
+                          {length} Letters <span className="text-sm font-normal text-gray-500">({words.length} words)</span>
+                        </h3>
                       </div>
-                      <div className="mt-1 flex flex-wrap gap-1">
-                        {Array.from(result.word).map((letter, i) => (
-                          <span
-                            key={i}
-                            className={`inline-flex items-center justify-center w-5 h-5 text-xs font-medium rounded ${
-                              searchLetters.toLowerCase().includes(letter.toLowerCase())
-                                ? 'bg-blue-100 text-blue-800'
-                                : 'bg-gray-100 text-gray-800'
-                            }`}
+                      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2">
+                        {words.map((result, index) => (
+                          <div
+                            key={`${result.word}-${index}`}
+                            className="bg-white p-2 rounded-md border border-gray-200 hover:border-blue-300 transition-colors"
                           >
-                            {letter}
-                          </span>
+                            <div className="flex justify-between items-baseline">
+                              <span className="font-medium text-gray-900">{result.word}</span>
+                            </div>
+                            <div className="mt-1 flex flex-wrap gap-0.5">
+                              {Array.from(result.word).map((letter, i) => (
+                                <span
+                                  key={i}
+                                  className={`inline-flex items-center justify-center w-5 h-5 text-xs font-medium rounded ${
+                                    searchLetters.toLowerCase().includes(letter.toLowerCase())
+                                      ? 'bg-blue-100 text-blue-800'
+                                      : 'bg-gray-100 text-gray-800'
+                                  }`}
+                                >
+                                  {letter}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
                         ))}
                       </div>
                     </div>
                   ))}
-                </div>
-
-                {results.length > 50 && (
-                  <div className="mt-4 text-center text-sm text-gray-500">
-                    Showing first 50 results. Refine your search to see more specific results.
-                  </div>
-                )}
               </div>
             )}
           </div>
