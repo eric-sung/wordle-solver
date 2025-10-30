@@ -169,8 +169,19 @@ export default function WordFinder({ words }: { words: string[] }) {
 
       <div className="w-full max-w-3xl">
         <header className="text-center mb-8">
-          <h1 className="text-3xl md:text-4xl font-bold text-gray-800 mb-2">Word Finder</h1>
-          <p className="text-gray-600">Find words containing specific letters</p>
+          <div className="flex flex-col items-center mb-4">
+            <div className="w-16 h-16 bg-blue-600 rounded-2xl flex items-center justify-center mb-4 shadow-md">
+              <svg width="40" height="40" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22Z" fill="white"/>
+                <path d="M12 6V18" stroke="#2563EB" strokeWidth="2" strokeLinecap="round"/>
+                <path d="M6 12H18" stroke="#2563EB" strokeWidth="2" strokeLinecap="round"/>
+                <path d="M8 8L16 16" stroke="#2563EB" strokeWidth="2" strokeLinecap="round"/>
+                <path d="M16 8L8 16" stroke="#2563EB" strokeWidth="2" strokeLinecap="round"/>
+              </svg>
+            </div>
+            <h1 className="text-3xl md:text-4xl font-bold text-gray-800 mb-1">Word Finder</h1>
+            <p className="text-gray-600">Find words containing specific letters</p>
+          </div>
         </header>
 
         <main className="bg-white rounded-lg shadow-md p-6 mb-8">
@@ -397,11 +408,19 @@ export default function WordFinder({ words }: { words: string[] }) {
           </div>
         </main>
 
-        <footer className="text-center text-sm text-gray-500">
-          <p>Type letters to find words. Use advanced options to refine your search.</p>
-          <p className="mt-1">
-            Word Finder © {new Date().getFullYear()} - Built with Next.js and TypeScript
-          </p>
+        <footer className="text-center text-sm text-gray-500 mt-12">
+          <div className="flex flex-col items-center">
+            <div className="w-10 h-10 bg-blue-600 rounded-xl flex items-center justify-center mb-3">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22Z" fill="white"/>
+                <path d="M12 6V18M6 12H18M8 8L16 16M16 8L8 16" stroke="#2563EB" strokeWidth="2" strokeLinecap="round"/>
+              </svg>
+            </div>
+            <p>Type letters to find words. Use advanced options to refine your search.</p>
+            <p className="mt-1">
+              Word Finder © {new Date().getFullYear()} - Built with Next.js and TypeScript
+            </p>
+          </div>
         </footer>
       </div>
     </div>
