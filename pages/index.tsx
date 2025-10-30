@@ -1,22 +1,32 @@
 import { useState, useEffect, useCallback } from 'react';
 import Head from 'next/head';
 
-// Import the word list (handled in getStaticProps)
-let DICTIONARY: string[] = [];
-
 // This function runs at build time to load the word list
 export async function getStaticProps() {
-  // In Next.js, we need to use dynamic imports for server-side code
-  const wordList = (await import('word-list')).default;
-  
-  // Return the words as props
-  return {
-    props: {
-      words: wordList.split('\n')
-    },
-    // Re-generate the page at most once per hour
-    revalidate: 3600
-  };
+  try {
+    // Fetch the 10,000 most common English words from a reliable source
+    const response = await fetch('https://raw.githubusercontent.com/first20hours/google-10000-english/master/google-10000-english-usa.txt');
+    const text = await response.text();
+    const words = text.split('\n').filter(word => word.trim().length > 0);
+    
+    console.log(`Loaded ${words.length} words from Google's 10,000 most common English words`);
+    
+    return {
+      props: {
+        words
+      },
+      // Re-generate the page at most once per day
+      revalidate: 86400
+    };
+  } catch (error) {
+    console.error('Error loading word list:', error);
+    // Fallback to a small default word list if the fetch fails
+    return {
+      props: {
+        words: ['a', 'I', 'am', 'an', 'as', 'at', 'be', 'by', 'do', 'go', 'he', 'hi', 'if', 'in', 'is', 'it', 'me', 'my', 'no', 'of', 'on', 'or', 'so', 'to', 'up', 'us', 'we']
+      }
+    };
+  }
 }
 
 type SearchMode = 'contains' | 'starts' | 'ends' | 'exact';
@@ -31,8 +41,15 @@ export default function WordFinder({ words }: { words: string[] }) {
   const [searchLetters, setSearchLetters] = useState('');
   const [searchMode, setSearchMode] = useState<SearchMode>('contains');
   const [wordLength, setWordLength] = useState<WordLength>('any');
-  const [dictionary, setDictionary] = useState<string[]>(words);
+  const [dictionary, setDictionary] = useState<string[]>([]);
   const [results, setResults] = useState<WordResult[]>([]);
+  
+  // Initialize dictionary when words prop is available
+  useEffect(() => {
+    if (words && words.length > 0) {
+      setDictionary(words);
+    }
+  }, [words]);
   const [isLoading, setIsLoading] = useState(false);
   const [showAdvanced, setShowAdvanced] = useState(false);
 
