@@ -303,7 +303,17 @@ export default function WordFinder() {
                         </h3>
                       </div>
                       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2">
-                        {words.map((result, index) => (
+                        {[...words].sort((a, b) => {
+                          // Count matching letters for each word
+                          const countA = Array.from(a.word.toLowerCase())
+                            .filter(letter => searchLetters.toLowerCase().includes(letter))
+                            .length;
+                          const countB = Array.from(b.word.toLowerCase())
+                            .filter(letter => searchLetters.toLowerCase().includes(letter))
+                            .length;
+                          // Sort by number of matches (descending), then alphabetically
+                          return countB - countA || a.word.localeCompare(b.word);
+                        }).map((result, index) => (
                           <div
                             key={`${result.word}-${index}`}
                             className="bg-white p-2 rounded-md border border-gray-200 hover:border-blue-300 transition-colors"
