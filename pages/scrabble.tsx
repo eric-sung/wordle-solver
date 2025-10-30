@@ -2,6 +2,76 @@ import { useState, useEffect } from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
 
+// Help modal component
+const HelpModal = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) => {
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-lg p-6 max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+        <div className="flex justify-between items-center mb-4">
+          <h2 className="text-2xl font-bold">How to Play Scrabble</h2>
+          <button 
+            onClick={onClose}
+            className="text-gray-500 hover:text-gray-700 text-2xl"
+            aria-label="Close help"
+          >
+            &times;
+          </button>
+        </div>
+        
+        <div className="space-y-4">
+          <div>
+            <h3 className="font-semibold text-lg">Game Objective</h3>
+            <p>Score points by forming words on the game board using your letter tiles.</p>
+          </div>
+          
+          <div>
+            <h3 className="font-semibold text-lg">How to Play</h3>
+            <ul className="list-disc pl-5 space-y-2">
+              <li>Click "Start Game" to begin</li>
+              <li>Click a letter from your rack, then click an empty square on the board to place it</li>
+              <li>To move a placed letter, click it first, then click the new position</li>
+              <li>After forming a word, click "Submit Word" to score points</li>
+              <li>Click "Skip Turn" or "Exchange Tiles" if you can't form a word</li>
+            </ul>
+          </div>
+          
+          <div>
+            <h3 className="font-semibold text-lg">Scoring</h3>
+            <ul className="list-disc pl-5 space-y-2">
+              <li>Each letter has a point value (shown in the bottom-right corner of each tile)</li>
+              <li>Pink squares: Double word score</li>
+              <li>Red squares: Triple word score</li>
+              <li>Light blue squares: Double letter score</li>
+              <li>Dark blue squares: Triple letter score</li>
+              <li>+50 points bonus for using all 7 tiles in one turn</li>
+            </ul>
+          </div>
+          
+          <div>
+            <h3 className="font-semibold text-lg">Tips</h3>
+            <ul className="list-disc pl-5 space-y-2">
+              <li>Try to use high-value letters (Q, X, Z, etc.) on premium squares</li>
+              <li>Look for opportunities to make multiple words in a single play</li>
+              <li>Save some vowels and common consonants for flexibility</li>
+            </ul>
+          </div>
+        </div>
+        
+        <div className="mt-6 flex justify-end">
+          <button
+            onClick={onClose}
+            className="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600 transition-colors"
+          >
+            Got it!
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 type LetterState = 'correct' | 'present' | 'absent' | 'empty';
 
 type SelectedTile = 
@@ -94,15 +164,24 @@ export default function Scrabble() {
   const [score, setScore] = useState(0);
   const [gameStarted, setGameStarted] = useState(false);
   const [gameOver, setGameOver] = useState(false);
+  const [showHelp, setShowHelp] = useState(false);
   const [message, setMessage] = useState('Welcome to Scrabble! Click "Start Game" to begin.');
+  const [letterCounts, setLetterCounts] = useState<Record<string, number>>({});
 
   // Initialize the game
   const startGame = () => {
     const shuffledBag = shuffleArray(createLetterBag());
     const initialRack = shuffledBag.splice(0, 7);
     
+    // Initialize letter counts
+    const counts: Record<string, number> = {};
+    initialRack.forEach(letter => {
+      counts[letter] = (counts[letter] || 0) + 1;
+    });
+    
     setLetterBag(shuffledBag);
     setPlayerRack(initialRack);
+    setLetterCounts(counts);
     setBoard(createEmptyBoard());
     setScore(0);
     setGameStarted(true);
@@ -114,7 +193,25 @@ export default function Scrabble() {
   const drawTiles = (count: number) => {
     const newBag = [...letterBag];
     const drawnTiles = newBag.splice(0, count);
+    
+    // Update letter counts for drawn tiles
+    const newCounts = { ...letterCounts };
+    drawnTiles.forEach(tile => {
+      newCounts[tile] = (newCounts[tile] || 0) + 1;
+    });
+    
+    // Rebuild the rack with new tiles
+    const newRack: string[] = [];
+    Object.entries(newCounts).forEach(([letter, count]) => {
+      for (let i = 0; i < count; i++) {
+        newRack.push(letter);
+      }
+    });
+    
     setLetterBag(newBag);
+    setPlayerRack(newRack);
+    setLetterCounts(newCounts);
+    
     return drawnTiles;
   };
 
@@ -145,36 +242,59 @@ export default function Scrabble() {
 
     // If a rack tile is selected, place it
     if (selectedTile?.type === 'rack') {
-      const newRack = [...playerRack];
       const newBoard = board.map(row => [...row]);
+      const tileToPlace = playerRack[selectedTile.tileIndex];
       
       // Place tile on board
-      newBoard[row][col] = newRack[selectedTile.tileIndex];
-      // Remove from rack
-      newRack.splice(selectedTile.tileIndex, 1);
+      newBoard[row][col] = tileToPlace;
+      
+      // Update letter counts and create new rack
+      const newCounts = { ...letterCounts };
+      newCounts[tileToPlace] -= 1;
+      
+      // Rebuild the rack based on updated counts
+      const newRack: string[] = [];
+      Object.entries(newCounts).forEach(([letter, count]) => {
+        for (let i = 0; i < count; i++) {
+          newRack.push(letter);
+        }
+      });
+      
+      // If there are no more of this letter, remove it from the counts
+      if (newCounts[tileToPlace] <= 0) {
+        delete newCounts[tileToPlace];
+      }
       
       setBoard(newBoard);
       setPlayerRack(newRack);
+      setLetterCounts(newCounts);
       setSelectedTile(null);
       setSelectedRackIndices(new Set());
+      setLastClickedRackIndex(null);
+      
+      setMessage(`Placed ${tileToPlace} on the board. ${newRack.length} tiles remaining.`);
     }
   };
+
+  // Track the last clicked rack tile index
+  const [lastClickedRackIndex, setLastClickedRackIndex] = useState<number | null>(null);
 
   // Handle rack tile click
   const handleRackClick = (index: number) => {
     if (!gameStarted || gameOver) return;
     
-    // Toggle selection of the clicked tile
-    const newSelected = new Set(selectedRackIndices);
-    if (newSelected.has(index)) {
-      newSelected.delete(index);
-    } else {
-      newSelected.add(index);
+    // If the same tile is clicked again, deselect it
+    if (lastClickedRackIndex === index) {
+      setSelectedRackIndices(new Set());
+      setSelectedTile(null);
+      setLastClickedRackIndex(null);
+      return;
     }
-    setSelectedRackIndices(newSelected);
     
-    // Update the selected tile for board placement
-    setSelectedTile(newSelected.size > 0 ? { type: 'rack', tileIndex: index } : null);
+    // Select the clicked tile
+    setSelectedRackIndices(new Set([index]));
+    setSelectedTile({ type: 'rack', tileIndex: index });
+    setLastClickedRackIndex(index);
   };
 
   // Submit the current word
@@ -288,8 +408,17 @@ export default function Scrabble() {
       </Head>
 
       <main className="container mx-auto px-4 py-8">
-        <header className="text-center mb-8">
-          <h1 className="text-4xl font-bold text-gray-800 mb-2">Scrabble</h1>
+        <header className="text-center mb-8 relative">
+          <div className="flex items-center justify-center">
+            <h1 className="text-4xl font-bold text-gray-800 mb-2">Scrabble</h1>
+            <button 
+              onClick={() => setShowHelp(true)}
+              className="ml-3 w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-lg font-bold hover:bg-blue-200 transition-colors"
+              aria-label="Show help"
+            >
+              ?
+            </button>
+          </div>
           <div className="flex justify-center space-x-4 mb-4">
             <div className="bg-white p-3 rounded-lg shadow">
               <span className="font-semibold">Score:</span> {score} points
@@ -329,7 +458,7 @@ export default function Scrabble() {
                         key={`${rowIndex}-${colIndex}`}
                         onClick={() => handleBoardClick(rowIndex, colIndex)}
                         className={`
-                          w-8 h-8 sm:w-10 sm:h-10 border border-gray-600 flex items-center justify-center text-lg font-bold
+                          relative w-8 h-8 sm:w-10 sm:h-10 border border-gray-600 flex items-center justify-center text-lg font-bold
                           ${cell ? 'bg-amber-100' : 'bg-amber-50'}
                           ${squareType === 'triple-word' ? '!bg-red-400' : ''}
                           ${squareType === 'double-word' ? '!bg-pink-300' : ''}
@@ -344,7 +473,14 @@ export default function Scrabble() {
                           gridColumn: colIndex + 1
                         }}
                       >
-                        {cell}
+                        {cell && (
+                          <>
+                            <span className="absolute top-0 right-0 text-[8px] sm:text-[10px] font-normal pr-0.5 pt-0.5">
+                              {LETTER_VALUES[cell] || 0}
+                            </span>
+                            <span>{cell}</span>
+                          </>
+                        )}
                       </div>
                     );
                   })
@@ -361,13 +497,15 @@ export default function Scrabble() {
                     key={index}
                     onClick={() => handleRackClick(index)}
                     className={`
-                      w-12 h-12 bg-amber-100 border-2 border-amber-300 rounded flex items-center justify-center 
+                      relative w-12 h-12 bg-amber-100 border-2 border-amber-300 rounded flex items-center justify-center 
                       text-xl font-bold cursor-pointer hover:bg-amber-200 transition-colors
                       ${selectedTile && 'tileIndex' in selectedTile && selectedTile.tileIndex === index ? 'ring-2 ring-blue-500' : ''}
                     `}
                   >
-                    {tile}
-                    <span className="text-xs absolute mt-6">{LETTER_VALUES[tile] || 0}</span>
+                    <span className="absolute top-0 right-1 text-xs font-normal">
+                      {LETTER_VALUES[tile] || 0}
+                    </span>
+                    <span>{tile}</span>
                   </div>
                 ))}
               </div>
@@ -431,6 +569,8 @@ export default function Scrabble() {
           </Link>
         </p>
       </footer>
+      
+      <HelpModal isOpen={showHelp} onClose={() => setShowHelp(false)} />
     </div>
   );
 }
