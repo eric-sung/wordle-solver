@@ -1,374 +1,333 @@
 import { useState, useEffect, useCallback } from 'react';
 import Head from 'next/head';
 
-const WORD_LENGTH = 5;
-const MAX_ATTEMPTS = 6;
-
-// Sample word list - in a real app, you'd want a larger dictionary
-const WORDS = [
-  'apple', 'brain', 'crane', 'dance', 'eagle',
-  'flame', 'grape', 'heart', 'igloo', 'jolly',
-  'kneel', 'lemon', 'mango', 'noble', 'olive',
-  'peach', 'queen', 'robin', 'sugar', 'tiger',
-  'umbra', 'vivid', 'whale', 'xerox', 'yacht', 'zebra'
+// English dictionary with words of different lengths
+const DICTIONARY = [
+  // 3 letters
+  'cat', 'dog', 'sun', 'hat', 'pen', 'run', 'big', 'red', 'box', 'key',
+  // 4 letters
+  'love', 'book', 'tree', 'moon', 'star', 'fish', 'bird', 'frog', 'jump', 'play',
+  // 5 letters
+  'apple', 'brain', 'crane', 'dance', 'eagle', 'flame', 'grape', 'heart', 'igloo', 'jolly',
+  'kneel', 'lemon', 'mango', 'noble', 'olive', 'peach', 'queen', 'robin', 'sugar', 'tiger',
+  // 6 letters
+  'banana', 'camera', 'dragon', 'eleven', 'flower', 'garden', 'jacket', 'kitten', 'laptop', 'monkey',
+  // 7 letters
+  'airport', 'bicycle', 'chicken', 'diamond', 'evening', 'fishing', 'giraffe', 'holiday', 'jewelry', 'kitchen',
+  // 8+ letters
+  'adventure', 'beautiful', 'chocolate', 'discovery', 'education', 'furniture', 'happiness', 'important', 'jellyfish', 'knowledge'
 ];
 
-type LetterState = 'correct' | 'present' | 'absent' | 'empty';
+type SearchMode = 'contains' | 'starts' | 'ends' | 'exact';
+type WordLength = 'any' | '3' | '4' | '5' | '6' | '7' | '8+';
 
-interface LetterTileProps {
-  letter: string;
-  state: LetterState;
-  position: number;
-  row: number;
+interface WordResult {
+  word: string;
+  length: number;
 }
 
-const LetterTile = ({ letter, state, position, row }: LetterTileProps) => {
-  return (
-    <div 
-      className={`letter-tile ${state !== 'empty' ? 'filled' : ''} ${state !== 'empty' ? state : ''}`}
-      data-state={state}
-      data-position={position}
-      data-row={row}
-    >
-      {letter}
-    </div>
-  );
-};
+export default function WordFinder() {
+  const [searchLetters, setSearchLetters] = useState('');
+  const [searchMode, setSearchMode] = useState<SearchMode>('contains');
+  const [wordLength, setWordLength] = useState<WordLength>('any');
+  const [results, setResults] = useState<WordResult[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [showAdvanced, setShowAdvanced] = useState(false);
 
-interface KeyboardKeyProps {
-  letter: string;
-  onClick: (letter: string) => void;
-  state?: 'correct' | 'present' | 'absent';
-  wide?: boolean;
-}
-
-const KeyboardKey = ({ letter, onClick, state, wide = false }: KeyboardKeyProps) => {
-  const handleClick = () => {
-    onClick(letter);
-  };
-
-  return (
-    <button
-      className={`keyboard-key ${wide ? 'wide' : ''} ${state || ''}`}
-      onClick={handleClick}
-    >
-      {letter}
-    </button>
-  );
-};
-
-export default function Home() {
-  const [targetWord, setTargetWord] = useState('');
-  const [currentGuess, setCurrentGuess] = useState('');
-  const [guesses, setGuesses] = useState<string[]>([]);
-  const [evaluations, setEvaluations] = useState<LetterState[][]>(
-    Array(MAX_ATTEMPTS).fill(0).map(() => Array(WORD_LENGTH).fill('empty'))
-  );
-  const [gameOver, setGameOver] = useState(false);
-  const [message, setMessage] = useState('');
-  const [suggestions, setSuggestions] = useState<string[]>([]);
-
-  // Initialize game
-  useEffect(() => {
-    const randomWord = WORDS[Math.floor(Math.random() * WORDS.length)].toUpperCase();
-    setTargetWord(randomWord);
-  }, []);
-
-  // Handle keyboard input
-  const handleKeyDown = useCallback((e: KeyboardEvent) => {
-    if (gameOver) return;
-
-    const key = e.key.toUpperCase();
-
-    if (key === 'ENTER') {
-      submitGuess();
-    } else if (key === 'BACKSPACE') {
-      setCurrentGuess(prev => prev.slice(0, -1));
-    } else if (/^[A-Z]$/.test(key) && currentGuess.length < WORD_LENGTH) {
-      setCurrentGuess(prev => prev + key);
-    }
-  }, [currentGuess, gameOver]);
-
-  useEffect(() => {
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [handleKeyDown]);
-
-  const submitGuess = () => {
-    if (currentGuess.length !== WORD_LENGTH) {
-      setMessage('Word must be 5 letters');
+  // Filter words based on search criteria
+  const filterWords = useCallback(() => {
+    if (!searchLetters.trim()) {
+      setResults([]);
       return;
     }
 
-    if (!WORDS.some(word => word.toUpperCase() === currentGuess)) {
-      setMessage('Not in word list');
-      return;
-    }
+    setIsLoading(true);
 
-    const newGuesses = [...guesses, currentGuess];
-    setGuesses(newGuesses);
-
-    // Evaluate the guess
-    const evaluation: LetterState[] = [];
-    const targetLetters = targetWord.split('');
-    const guessLetters = currentGuess.split('');
-    
-    // First pass: mark correct letters
-    for (let i = 0; i < WORD_LENGTH; i++) {
-      if (guessLetters[i] === targetLetters[i]) {
-        evaluation[i] = 'correct';
-        targetLetters[i] = ''; // Mark as used
-      }
-    }
-    
-    // Second pass: mark present/absent
-    for (let i = 0; i < WORD_LENGTH; i++) {
-      if (evaluation[i] === 'correct') continue;
-      
-      const index = targetLetters.indexOf(guessLetters[i]);
-      if (index !== -1) {
-        evaluation[i] = 'present';
-        targetLetters[index] = ''; // Mark as used
-      } else {
-        evaluation[i] = 'absent';
-      }
-    }
-
-    // Update evaluations
-    const newEvaluations = [...evaluations];
-    newEvaluations[newGuesses.length - 1] = evaluation;
-    setEvaluations(newEvaluations);
-
-    // Generate suggestions
-    generateSuggestions(newGuesses, newEvaluations);
-
-    // Check for win/lose
-    if (currentGuess === targetWord) {
-      setMessage('Congratulations! You won!');
-      setGameOver(true);
-    } else if (newGuesses.length >= MAX_ATTEMPTS) {
-      setMessage(`Game over! The word was ${targetWord}`);
-      setGameOver(true);
-    }
-
-    setCurrentGuess('');
-  };
-
-  const generateSuggestions = (currentGuesses: string[], currentEvaluations: LetterState[][]) => {
-    if (currentGuesses.length === 0) return;
-
-    const possibleWords = WORDS.filter(word => {
-      const upperWord = word.toUpperCase();
-      
-      // Check against all previous guesses
-      for (let i = 0; i < currentGuesses.length; i++) {
-        const guess = currentGuesses[i];
-        const evaluation = currentEvaluations[i];
-        
-        for (let j = 0; j < WORD_LENGTH; j++) {
-          const letter = guess[j];
-          const state = evaluation[j];
-          
-          if (state === 'correct' && upperWord[j] !== letter) {
-            return false; // Must have correct letter in correct position
-          }
-          
-          if (state === 'present' && !upperWord.includes(letter)) {
-            return false; // Must contain present letters
-          }
-          
-          if (state === 'present' && upperWord[j] === letter) {
-            return false; // Present letters can't be in the same position
-          }
-          
-          if (state === 'absent' && upperWord.includes(letter)) {
-            // Check if the letter appears in other positions that aren't marked as correct
-            const correctPositions = evaluation
-              .map((s, idx) => s === 'correct' && guess[idx] === letter ? idx : -1)
-              .filter(idx => idx !== -1);
-              
-            const presentCount = evaluation.filter(
-              (s, idx) => s === 'present' && guess[idx] === letter
-            ).length;
-            
-            const totalOccurrences = correctPositions.length + presentCount;
-            const actualOccurrences = upperWord.split('').filter(c => c === letter).length;
-            
-            if (actualOccurrences > totalOccurrences) {
-              return false; // Letter can't appear more times than it should
+    // Use setTimeout to prevent UI blocking during heavy computation
+    const timer = setTimeout(() => {
+      try {
+        const letters = searchLetters.toLowerCase().split('');
+        const filtered = DICTIONARY.filter(word => {
+          // Filter by word length first (more efficient)
+          if (wordLength !== 'any') {
+            if (wordLength === '8+') {
+              if (word.length < 8) return false;
+            } else {
+              const length = parseInt(wordLength);
+              if (word.length !== length) return false;
             }
           }
-        }
-      }
-      
-      return true;
-    });
-    
-    setSuggestions(possibleWords.slice(0, 10).map(w => w.toUpperCase()));
-  };
 
-  const handleKeyClick = (key: string) => {
-    if (gameOver) return;
-    
-    if (key === 'ENTER') {
-      submitGuess();
-    } else if (key === '⌫') {
-      setCurrentGuess(prev => prev.slice(0, -1));
-    } else if (currentGuess.length < WORD_LENGTH) {
-      setCurrentGuess(prev => prev + key);
-    }
-  };
-
-  const getKeyState = (letter: string): 'correct' | 'present' | 'absent' | undefined => {
-    let state: 'correct' | 'present' | 'absent' | undefined;
-    
-    for (let i = 0; i < evaluations.length; i++) {
-      for (let j = 0; j < evaluations[i].length; j++) {
-        if (evaluations[i][j] !== 'empty' && guesses[i]?.[j] === letter) {
-          if (evaluations[i][j] === 'correct') {
-            state = 'correct';
-          } else if (evaluations[i][j] === 'present' && state !== 'correct') {
-            state = 'present';
-          } else if (evaluations[i][j] === 'absent' && !state) {
-            state = 'absent';
+          // Filter by search mode
+          const lowerWord = word.toLowerCase();
+          
+          switch (searchMode) {
+            case 'contains':
+              return letters.every(letter => lowerWord.includes(letter));
+            case 'starts':
+              return lowerWord.startsWith(letters[0]) && 
+                     letters.slice(1).every(letter => lowerWord.includes(letter));
+            case 'ends':
+              return lowerWord.endsWith(letters[letters.length - 1]) &&
+                     letters.slice(0, -1).every(letter => lowerWord.includes(letter));
+            case 'exact':
+              return lowerWord === letters.join('');
+            default:
+              return true;
           }
-        }
+        })
+        .map(word => ({
+          word,
+          length: word.length
+        }))
+        .sort((a, b) => a.length - b.length || a.word.localeCompare(b.word));
+
+        setResults(filtered);
+      } catch (error) {
+        console.error('Error filtering words:', error);
+      } finally {
+        setIsLoading(false);
       }
-    }
-    
-    return state;
+    }, 100);
+
+    return () => clearTimeout(timer);
+  }, [searchLetters, searchMode, wordLength]);
+
+  // Update results when search criteria change
+  useEffect(() => {
+    filterWords();
+  }, [filterWords]);
+
+  // Handle input change
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value.replace(/[^a-zA-Z]/g, '');
+    setSearchLetters(value);
   };
 
-  const renderBoard = () => {
-    const board = [];
-    
-    for (let i = 0; i < MAX_ATTEMPTS; i++) {
-      const row = [];
-      const guess = i < guesses.length ? guesses[i] : (i === guesses.length ? currentGuess : '');
-      
-      for (let j = 0; j < WORD_LENGTH; j++) {
-        const letter = guess[j] || '';
-        const state = i < guesses.length ? evaluations[i][j] : 'empty';
-        
-        row.push(
-          <LetterTile
-            key={`${i}-${j}`}
-            letter={letter}
-            state={state}
-            position={j}
-            row={i}
-          />
-        );
-      }
-      
-      board.push(
-        <div key={i} className="flex gap-2 mb-2">
-          {row}
-        </div>
-      );
-    }
-    
-    return board;
+  // Toggle advanced search options
+  const toggleAdvanced = () => {
+    setShowAdvanced(!showAdvanced);
+  };
+
+  // Handle search mode change
+  const handleSearchModeChange = (mode: SearchMode) => {
+    setSearchMode(mode);
+  };
+
+  // Handle word length change
+  const handleWordLengthChange = (length: WordLength) => {
+    setWordLength(length);
   };
 
   return (
-    <div className="min-h-screen bg-gray-100 flex flex-col items-center py-8 px-4">
+    <div className="min-h-screen bg-gray-50 flex flex-col items-center py-8 px-4">
       <Head>
-        <title>Wordle Solver</title>
-        <meta name="description" content="A Wordle game solver" />
+        <title>Word Finder - Find Words with Specific Letters</title>
+        <meta name="description" content="Find English words containing specific letters" />
         <link rel="icon" href="/favicon.ico" />
       </Head>
 
-      <header className="mb-8 text-center">
-        <h1 className="text-4xl font-bold mb-2">Wordle Solver</h1>
-        <p className="text-gray-600">Guess the 5-letter word</p>
-      </header>
+      <div className="w-full max-w-3xl">
+        <header className="text-center mb-8">
+          <h1 className="text-3xl md:text-4xl font-bold text-gray-800 mb-2">Word Finder</h1>
+          <p className="text-gray-600">Find words containing specific letters</p>
+        </header>
 
-      <main className="w-full max-w-md">
-        <div className="bg-white p-6 rounded-lg shadow-md mb-8">
-          <div className="flex flex-col items-center mb-6">
-            {renderBoard()}
+        <main className="bg-white rounded-lg shadow-md p-6 mb-8">
+          {/* Search Input */}
+          <div className="mb-6">
+            <label htmlFor="search-letters" className="block text-sm font-medium text-gray-700 mb-2">
+              Enter letters to find
+            </label>
+            <div className="relative">
+              <input
+                type="text"
+                id="search-letters"
+                value={searchLetters}
+                onChange={handleInputChange}
+                placeholder="e.g., 'appl' for words containing 'a', 'p', 'p', 'l'"
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-lg"
+                autoComplete="off"
+                autoFocus
+              />
+              {searchLetters && (
+                <button
+                  onClick={() => setSearchLetters('')}
+                  className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                  aria-label="Clear search"
+                >
+                  ✕
+                </button>
+              )}
+            </div>
           </div>
 
-          {message && (
-            <div className="text-center mb-4 p-2 rounded-md bg-blue-100 text-blue-800">
-              {message}
-            </div>
-          )}
-
-          {suggestions.length > 0 && (
-            <div className="mb-6">
-              <h3 className="text-lg font-semibold mb-2">Suggestions:</h3>
-              <div className="flex flex-wrap gap-2">
-                {suggestions.map((word, i) => (
-                  <span key={i} className="px-3 py-1 bg-gray-200 rounded-md">
-                    {word}
-                  </span>
-                ))}
-              </div>
-            </div>
-          )}
-
-          <div className="flex flex-col items-center">
-            <div className="flex flex-col gap-2 mb-4 w-full">
-              <div className="flex justify-center gap-1">
-                {'QWERTYUIOP'.split('').map(letter => (
-                  <KeyboardKey
-                    key={letter}
-                    letter={letter}
-                    onClick={handleKeyClick}
-                    state={getKeyState(letter)}
-                  />
-                ))}
-              </div>
-              <div className="flex justify-center gap-1">
-                {'ASDFGHJKL'.split('').map(letter => (
-                  <KeyboardKey
-                    key={letter}
-                    letter={letter}
-                    onClick={handleKeyClick}
-                    state={getKeyState(letter)}
-                  />
-                ))}
-              </div>
-              <div className="flex justify-center gap-1">
-                <KeyboardKey
-                  letter="ENTER"
-                  onClick={handleKeyClick}
-                  wide
-                />
-                {'ZXCVBNM'.split('').map(letter => (
-                  <KeyboardKey
-                    key={letter}
-                    letter={letter}
-                    onClick={handleKeyClick}
-                    state={getKeyState(letter)}
-                  />
-                ))}
-                <KeyboardKey
-                  letter="⌫"
-                  onClick={handleKeyClick}
-                  wide
-                />
-              </div>
-            </div>
-
-            {gameOver && (
-              <button
-                onClick={() => window.location.reload()}
-                className="px-6 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors"
+          {/* Advanced Options Toggle */}
+          <div className="mb-6">
+            <button
+              onClick={toggleAdvanced}
+              className="text-sm text-blue-600 hover:text-blue-800 flex items-center"
+            >
+              {showAdvanced ? 'Hide' : 'Show'} advanced options
+              <svg
+                className={`ml-1 w-4 h-4 transition-transform ${showAdvanced ? 'transform rotate-180' : ''}`}
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+                xmlns="http://www.w3.org/2000/svg"
               >
-                Play Again
-              </button>
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+              </svg>
+            </button>
+
+            {/* Advanced Options */}
+            {showAdvanced && (
+              <div className="mt-4 p-4 bg-gray-50 rounded-lg space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Search Mode</label>
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+                    {(['contains', 'starts', 'ends', 'exact'] as SearchMode[]).map((mode) => (
+                      <button
+                        key={mode}
+                        onClick={() => handleSearchModeChange(mode)}
+                        className={`px-3 py-2 text-sm rounded-md transition-colors ${
+                          searchMode === mode
+                            ? 'bg-blue-600 text-white'
+                            : 'bg-white border border-gray-300 text-gray-700 hover:bg-gray-50'
+                        }`}
+                      >
+                        {mode.charAt(0).toUpperCase() + mode.slice(1)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Word Length</label>
+                  <div className="flex flex-wrap gap-2">
+                    {(['any', '3', '4', '5', '6', '7', '8+'] as WordLength[]).map((length) => (
+                      <button
+                        key={length}
+                        onClick={() => handleWordLengthChange(length)}
+                        className={`px-3 py-2 text-sm rounded-md transition-colors ${
+                          wordLength === length
+                            ? 'bg-blue-600 text-white'
+                            : 'bg-white border border-gray-300 text-gray-700 hover:bg-gray-50'
+                        }`}
+                      >
+                        {length === 'any' ? 'Any' : length}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
             )}
           </div>
-        </div>
-      </main>
 
-      <footer className="mt-auto text-center text-gray-500 text-sm">
-        <p>Type a word and press Enter to submit</p>
-        <p>Click on the keyboard or use your physical keyboard</p>
-      </footer>
+          {/* Results */}
+          <div>
+            <div className="flex justify-between items-center mb-4">
+              <h2 className="text-lg font-medium text-gray-900">
+                {isLoading ? 'Searching...' : `${results.length} words found`}
+              </h2>
+              {results.length > 0 && (
+                <span className="text-sm text-gray-500">
+                  Showing {Math.min(results.length, 50)} of {results.length}
+                </span>
+              )}
+            </div>
+
+            {!searchLetters ? (
+              <div className="text-center py-12 text-gray-500">
+                <svg
+                  className="mx-auto h-12 w-12 text-gray-400"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={1.5}
+                    d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                  />
+                </svg>
+                <h3 className="mt-2 text-sm font-medium">Enter letters to find words</h3>
+                <p className="mt-1 text-sm">
+                  Try searching for words containing specific letters or patterns
+                </p>
+              </div>
+            ) : isLoading ? (
+              <div className="flex justify-center py-12">
+                <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-blue-600"></div>
+              </div>
+            ) : results.length === 0 ? (
+              <div className="text-center py-12">
+                <svg
+                  className="mx-auto h-12 w-12 text-gray-400"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={1.5}
+                    d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                  />
+                </svg>
+                <h3 className="mt-2 text-sm font-medium text-gray-900">No words found</h3>
+                <p className="mt-1 text-sm text-gray-500">
+                  Try different letters or adjust your search criteria
+                </p>
+              </div>
+            ) : (
+              <div className="bg-gray-50 rounded-lg p-4">
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
+                  {results.slice(0, 50).map((result, index) => (
+                    <div
+                      key={`${result.word}-${index}`}
+                      className="bg-white p-3 rounded-md shadow-sm border border-gray-200 hover:border-blue-300 transition-colors"
+                    >
+                      <div className="flex justify-between items-baseline">
+                        <span className="text-lg font-medium text-gray-900">{result.word}</span>
+                        <span className="text-xs text-gray-500 ml-2">{result.length} letters</span>
+                      </div>
+                      <div className="mt-1 flex flex-wrap gap-1">
+                        {Array.from(result.word).map((letter, i) => (
+                          <span
+                            key={i}
+                            className={`inline-flex items-center justify-center w-5 h-5 text-xs font-medium rounded ${
+                              searchLetters.toLowerCase().includes(letter.toLowerCase())
+                                ? 'bg-blue-100 text-blue-800'
+                                : 'bg-gray-100 text-gray-800'
+                            }`}
+                          >
+                            {letter}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {results.length > 50 && (
+                  <div className="mt-4 text-center text-sm text-gray-500">
+                    Showing first 50 results. Refine your search to see more specific results.
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </main>
+
+        <footer className="text-center text-sm text-gray-500">
+          <p>Type letters to find words. Use advanced options to refine your search.</p>
+          <p className="mt-1">
+            Word Finder © {new Date().getFullYear()} - Built with Next.js and TypeScript
+          </p>
+        </footer>
+      </div>
     </div>
   );
 }
