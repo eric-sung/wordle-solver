@@ -31,7 +31,7 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
-                <Link href="/how-to-play" className="text-gray-400 hover:text-white transition-colors">
+                <Link href="/howtoplay" className="text-gray-400 hover:text-white transition-colors">
                   How to Play
                 </Link>
               </li>

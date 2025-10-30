@@ -25,7 +25,7 @@ export default function Header() {
                 </Link>
               </li>
               <li className={styles.navItem}>
-                <Link href="/how-to-play" className={styles.navLink}>
+                <Link href="/howtoplay" className={styles.navLink}>
                   How to Play
                 </Link>
               </li>
