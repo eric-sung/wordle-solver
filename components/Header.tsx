@@ -4,21 +4,6 @@ import styles from '../styles/header.module.css';
 export default function Header() {
   return (
     <header className={styles.header}>
-      {/* Favicon */}
-        <link rel="icon" href="/icon/favicon.ico" sizes="any" />
-        <link rel="icon" type="image/png" sizes="32x32" href="/icon/favicon-32x32.png" />
-        <link rel="icon" type="image/png" sizes="16x16" href="/icon/favicon-16x16.png" />
-        
-        {/* Apple Touch Icons */}
-        <link rel="apple-touch-icon" href="/icon/apple-touch-icon.png" />
-        
-        {/* Android Chrome Icons */}
-        <link rel="manifest" href="/icon/site.webmanifest" />
-        <meta name="theme-color" content="#2563EB" />
-        
-        {/* Microsoft Tiles */}
-        <meta name="msapplication-TileColor" content="#2563EB" />
-        <meta name="msapplication-config" content="/icon/browserconfig.xml" />
       <div className={styles.headerContainer}>
         <div className={styles.navContainer}>
           <Link href="/" className={`${styles.logoLink} flex items-center space-x-3`}>
