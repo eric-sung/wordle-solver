@@ -1,22 +1,23 @@
 import { useState, useEffect, useCallback } from 'react';
 import Head from 'next/head';
 
-// English dictionary with words of different lengths
-const DICTIONARY = [
-  // 3 letters
-  'cat', 'dog', 'sun', 'hat', 'pen', 'run', 'big', 'red', 'box', 'key',
-  // 4 letters
-  'love', 'book', 'tree', 'moon', 'star', 'fish', 'bird', 'frog', 'jump', 'play',
-  // 5 letters
-  'apple', 'brain', 'crane', 'dance', 'eagle', 'flame', 'grape', 'heart', 'igloo', 'jolly',
-  'kneel', 'lemon', 'mango', 'noble', 'olive', 'peach', 'queen', 'robin', 'sugar', 'tiger',
-  // 6 letters
-  'banana', 'camera', 'dragon', 'eleven', 'flower', 'garden', 'jacket', 'kitten', 'laptop', 'monkey',
-  // 7 letters
-  'airport', 'bicycle', 'chicken', 'diamond', 'evening', 'fishing', 'giraffe', 'holiday', 'jewelry', 'kitchen',
-  // 8+ letters
-  'adventure', 'beautiful', 'chocolate', 'discovery', 'education', 'furniture', 'happiness', 'important', 'jellyfish', 'knowledge'
-];
+// Import the word list (handled in getStaticProps)
+let DICTIONARY: string[] = [];
+
+// This function runs at build time to load the word list
+export async function getStaticProps() {
+  // In Next.js, we need to use dynamic imports for server-side code
+  const wordList = (await import('word-list')).default;
+  
+  // Return the words as props
+  return {
+    props: {
+      words: wordList.split('\n')
+    },
+    // Re-generate the page at most once per hour
+    revalidate: 3600
+  };
+}
 
 type SearchMode = 'contains' | 'starts' | 'ends' | 'exact';
 type WordLength = 'any' | '3' | '4' | '5' | '6' | '7' | '8+';
@@ -26,10 +27,11 @@ interface WordResult {
   length: number;
 }
 
-export default function WordFinder() {
+export default function WordFinder({ words }: { words: string[] }) {
   const [searchLetters, setSearchLetters] = useState('');
   const [searchMode, setSearchMode] = useState<SearchMode>('contains');
   const [wordLength, setWordLength] = useState<WordLength>('any');
+  const [dictionary, setDictionary] = useState<string[]>(words);
   const [results, setResults] = useState<WordResult[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [showAdvanced, setShowAdvanced] = useState(false);
@@ -47,7 +49,7 @@ export default function WordFinder() {
     const timer = setTimeout(() => {
       try {
         const letters = searchLetters.toLowerCase().split('');
-        const filtered = DICTIONARY.filter(word => {
+        const filtered = dictionary.filter(word => {
           // Filter by word length first (more efficient)
           if (wordLength !== 'any') {
             if (wordLength === '8+') {
@@ -92,7 +94,7 @@ export default function WordFinder() {
     }, 100);
 
     return () => clearTimeout(timer);
-  }, [searchLetters, searchMode, wordLength]);
+  }, [searchLetters, searchMode, wordLength, dictionary]);
 
   // Update results when search criteria change
   useEffect(() => {
