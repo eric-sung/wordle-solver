@@ -103,10 +103,10 @@ export default function Wordle() {
       return;
     }
     
-    if (!WORDS.includes(guess.toUpperCase())) {
-      setMessage('Not in word list!');
-      return;
-    }
+    // if (!WORDS.includes(guess.toUpperCase())) {
+    //   setMessage('Not in word list!');
+    //   return;
+    // }
     
     const newGuesses = [...guesses, guess.toUpperCase()];
     setGuesses(newGuesses);
@@ -214,7 +214,6 @@ export default function Wordle() {
       <div className="w-full max-w-md">
         <header className="text-center mb-6">
           <h1 className="text-3xl font-bold text-gray-800 mb-2">Wordle</h1>
-          <p className="text-gray-600">Guess the 5-letter word</p>
           {message && (
             <div className={`mt-2 p-2 rounded ${gameStatus === 'won' ? 'bg-green-100 text-green-800' : 
               gameStatus === 'lost' ? 'bg-red-100 text-red-800' : 'bg-blue-100 text-blue-800'}`}>
@@ -228,21 +227,32 @@ export default function Wordle() {
             {renderGuesses()}
             
             {gameStatus === 'playing' && (
-              <div className="mt-4 text-center">
-                <div className="text-lg font-mono tracking-widest mb-4 h-8">
-                  {guess.padEnd(5, '\u00A0').split('').map((char, i) => (
-                    <span 
-                      key={i} 
-                      className={`inline-block w-8 h-10 border-b-2 ${i === guess.length ? 'border-blue-500' : 'border-gray-300'} mx-0.5`}
-                    >
-                      {char === ' ' ? '\u00A0' : char}
-                    </span>
-                  ))}
+              <form onSubmit={handleSubmit} className="mt-4 w-full">
+                <div className="relative">
+                  <input
+                    type="text"
+                    value={guess}
+                    onChange={(e) => {
+                      const value = e.target.value.toUpperCase().replace(/[^A-Za-z]/g, '').slice(0, 5);
+                      setGuess(value);
+                    }}
+                    maxLength={5}
+                    className="w-full p-3 border-2 border-gray-300 rounded-md text-center text-xl font-mono uppercase"
+                    disabled={true}
+                    autoFocus
+                  />
+                  <div className="absolute right-2 top-1/2 transform -translate-y-1/2 text-sm text-gray-500">
+                    {guess.length}/5
+                  </div>
                 </div>
-                <p className="text-sm text-gray-500 mb-2">
-                  {guess.length}/5 letters
-                </p>
-              </div>
+                <button
+                  type="submit"
+                  className="mt-4 w-full bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700 transition-colors"
+                  disabled={guess.length !== 5}
+                >
+                  Submit Guess
+                </button>
+              </form>
             )}
 
             {(gameStatus === 'won' || gameStatus === 'lost') && (
