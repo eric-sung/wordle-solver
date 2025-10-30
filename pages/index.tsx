@@ -43,13 +43,33 @@ export default function WordFinder({ words }: { words: string[] }) {
   const [wordLength, setWordLength] = useState<WordLength>('any');
   const [dictionary, setDictionary] = useState<string[]>([]);
   const [results, setResults] = useState<WordResult[]>([]);
+  const [expandedGroups, setExpandedGroups] = useState<Record<number, boolean>>({});
   
-  // Initialize dictionary when words prop is available
+  // Initialize dictionary and expand all groups by default
   useEffect(() => {
     if (words && words.length > 0) {
       setDictionary(words);
     }
   }, [words]);
+
+  // Update expanded groups when results change
+  useEffect(() => {
+    if (results.length > 0) {
+      const groups = results.reduce<Record<number, boolean>>((acc, result) => {
+        acc[result.length] = true;
+        return acc;
+      }, {});
+      setExpandedGroups(prev => (Object.keys(groups).length > 0 ? groups : prev));
+    }
+  }, [results]);
+
+  // Toggle group expansion
+  const toggleGroup = (length: number) => {
+    setExpandedGroups(prev => ({
+      ...prev,
+      [length]: !prev[length]
+    }));
+  };
   const [isLoading, setIsLoading] = useState(false);
   const [showAdvanced, setShowAdvanced] = useState(false);
 
@@ -316,11 +336,23 @@ export default function WordFinder({ words }: { words: string[] }) {
                   .sort(([a], [b]) => parseInt(a) - parseInt(b))
                   .map(([length, words]) => (
                     <div key={length} className="space-y-2">
-                      <div className="flex items-center justify-between">
+                      <div 
+                        className="flex items-center justify-between cursor-pointer hover:bg-gray-50 p-2 rounded"
+                        onClick={() => toggleGroup(Number(length))}
+                      >
                         <h3 className="text-lg font-semibold text-gray-900">
                           {length} Letters <span className="text-sm font-normal text-gray-500">({words.length} words)</span>
                         </h3>
+                        <svg 
+                          className={`w-5 h-5 text-gray-500 transition-transform ${expandedGroups[Number(length)] ? 'transform rotate-180' : ''}`}
+                          fill="none" 
+                          viewBox="0 0 24 24" 
+                          stroke="currentColor"
+                        >
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                        </svg>
                       </div>
+                      {expandedGroups[Number(length)] !== false && (
                       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2">
                         {[...words].sort((a, b) => {
                           // Count matching letters for each word
@@ -357,6 +389,7 @@ export default function WordFinder({ words }: { words: string[] }) {
                           </div>
                         ))}
                       </div>
+                      )}
                     </div>
                   ))}
               </div>
