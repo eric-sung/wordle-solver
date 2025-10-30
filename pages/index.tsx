@@ -1,15 +1,21 @@
 import { useState, useEffect, useCallback } from 'react';
 import Head from 'next/head';
 
+import { promises as fs } from 'fs';
+import path from 'path';
+
 // This function runs at build time to load the word list
 export async function getStaticProps() {
   try {
-    // Fetch the 10,000 most common English words from a reliable source
-    const response = await fetch('https://raw.githubusercontent.com/first20hours/google-10000-english/master/google-10000-english-usa.txt');
-    const text = await response.text();
-    const words = text.split('\n').filter(word => word.trim().length > 0);
+    // Read the word list from the local file
+    const filePath = path.join(process.cwd(), 'public', 'word', 'google-10000-english-usa.txt');
+    const fileContent = await fs.readFile(filePath, 'utf8');
+    const words = fileContent
+      .split('\n')
+      .map(word => word.trim())
+      .filter(word => word.length > 0);
     
-    console.log(`Loaded ${words.length} words from Google's 10,000 most common English words`);
+    console.log(`Loaded ${words.length} words from local word list`);
     
     return {
       props: {
@@ -20,7 +26,7 @@ export async function getStaticProps() {
     };
   } catch (error) {
     console.error('Error loading word list:', error);
-    // Fallback to a small default word list if the fetch fails
+    // Fallback to a small default word list if the file read fails
     return {
       props: {
         words: ['a', 'I', 'am', 'an', 'as', 'at', 'be', 'by', 'do', 'go', 'he', 'hi', 'if', 'in', 'is', 'it', 'me', 'my', 'no', 'of', 'on', 'or', 'so', 'to', 'up', 'us', 'we']
