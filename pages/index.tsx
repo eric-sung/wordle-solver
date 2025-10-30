@@ -63,7 +63,8 @@ export default function WordFinder() {
           
           switch (searchMode) {
             case 'contains':
-              return letters.every(letter => lowerWord.includes(letter));
+              // Match words containing any of the input letters
+              return letters.some(letter => lowerWord.includes(letter));
             case 'starts':
               return lowerWord.startsWith(letters[0]) && 
                      letters.slice(1).every(letter => lowerWord.includes(letter));
