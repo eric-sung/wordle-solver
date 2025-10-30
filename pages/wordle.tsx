@@ -60,6 +60,7 @@ export default function Wordle() {
   const [gameStatus, setGameStatus] = useState<'playing' | 'won' | 'lost'>('playing');
   const [message, setMessage] = useState('Guess the 5-letter word!');
   const [dailyWord, setDailyWord] = useState('');
+  const [showHelp, setShowHelp] = useState(false);
 
   // Initialize daily word
   useEffect(() => {
@@ -212,8 +213,17 @@ export default function Wordle() {
       </Head>
 
       <div className="w-full max-w-md">
-        <header className="text-center mb-6">
-          <h1 className="text-3xl font-bold text-gray-800 mb-2">Wordle</h1>
+        <header className="text-center mb-6 relative">
+          <div className="flex items-center justify-center gap-2">
+            <h1 className="text-3xl font-bold text-gray-800">Wordle</h1>
+            <button 
+              onClick={() => setShowHelp(true)}
+              className="w-6 h-6 rounded-full bg-gray-200 text-gray-600 flex items-center justify-center text-sm font-bold hover:bg-gray-300 transition-colors"
+              aria-label="How to play"
+            >
+              ?
+            </button>
+          </div>
           {message && (
             <div className={`mt-2 p-2 rounded ${gameStatus === 'won' ? 'bg-green-100 text-green-800' : 
               gameStatus === 'lost' ? 'bg-red-100 text-red-800' : 'bg-blue-100 text-blue-800'}`}>
@@ -282,8 +292,78 @@ export default function Wordle() {
         </div>
       </div>
 
-      <style jsx global>{`
-        @keyframes flip {
+      {/* Help Modal */}
+      {showHelp && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50" onClick={() => setShowHelp(false)}>
+          <div className="bg-white rounded-xl p-6 max-w-md w-full max-h-[80vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+            <div className="flex justify-between items-center mb-4">
+              <h2 className="text-2xl font-bold text-gray-800">How to Play</h2>
+              <button 
+                onClick={() => setShowHelp(false)}
+                className="text-gray-500 hover:text-gray-700"
+                aria-label="Close"
+              >
+                ✕
+              </button>
+            </div>
+            
+            <div className="space-y-4 text-gray-700">
+              <p>Guess the <strong>WORDLE</strong> in 6 tries.</p>
+              
+              <div className="space-y-2">
+                <p>• Each guess must be a valid 5-letter word.</p>
+                <p>• The color of the tiles will change to show how close your guess was to the word.</p>
+              </div>
+              
+              <div className="p-4 bg-gray-50 rounded-lg">
+                <p className="font-semibold mb-2">Examples</p>
+                
+                <div className="flex gap-2 mb-4">
+                  {['W', 'E', 'A', 'R', 'Y'].map((letter, i) => (
+                    <div key={i} className={`w-10 h-10 flex items-center justify-center text-white font-bold rounded ${i === 0 ? 'bg-green-500' : 'bg-gray-500'}`}>
+                      {letter}
+                    </div>
+                  ))}
+                </div>
+                <p><strong>W</strong> is in the word and in the correct spot.</p>
+                
+                <div className="flex gap-2 my-4">
+                  {['P', 'I', 'L', 'L', 'S'].map((letter, i) => (
+                    <div key={i} className={`w-10 h-10 flex items-center justify-center text-white font-bold rounded ${i === 1 ? 'bg-yellow-500' : 'bg-gray-500'}`}>
+                      {letter}
+                    </div>
+                  ))}
+                </div>
+                <p><strong>I</strong> is in the word but in the wrong spot.</p>
+                
+                <div className="flex gap-2 my-4">
+                  {['V', 'A', 'G', 'U', 'E'].map((letter, i) => (
+                    <div key={i} className="w-10 h-10 flex items-center justify-center text-white font-bold rounded bg-gray-500">
+                      {letter}
+                    </div>
+                  ))}
+                </div>
+                <p>None of these letters are in the word in any spot.</p>
+              </div>
+              
+              <div className="pt-2">
+                <p className="font-semibold">A new WORDLE will be available each day!</p>
+              </div>
+            </div>
+            
+            <div className="mt-6 text-center">
+              <button
+                onClick={() => setShowHelp(false)}
+                className="px-6 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors"
+              >
+                Got it!
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <style jsx global>{`n        @keyframes flip {
           0% { transform: rotateX(0); }
           50% { transform: rotateX(90deg); }
           100% { transform: rotateX(0); }
