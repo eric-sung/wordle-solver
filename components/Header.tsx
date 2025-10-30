@@ -6,7 +6,13 @@ export default function Header() {
     <header className={styles.header}>
       <div className={styles.headerContainer}>
         <div className={styles.navContainer}>
-          <Link href="/" className={styles.logoLink}>
+          <Link href="/" className={`${styles.logoLink} flex items-center space-x-3`}>
+            <div className="w-10 h-10 bg-blue-600 rounded-xl flex items-center justify-center shadow-md">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22Z" fill="white"/>
+                <path d="M12 6V18M6 12H18M8 8L16 16M16 8L8 16" stroke="#2563EB" strokeWidth="2" strokeLinecap="round"/>
+              </svg>
+            </div>
             <h1 className={styles.logo}>
               Wordle Solver
             </h1>
