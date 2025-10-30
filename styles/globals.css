@@ -1,0 +1,141 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --wordle-green: #6aaa64;
+  --wordle-yellow: #c9b458;
+  --wordle-gray: #787c7e;
+  --keyboard: #d3d6da;
+}
+
+@layer base {
+  body {
+    @apply bg-white text-gray-900 min-h-screen m-0 p-0 font-sans;
+  }
+}
+
+/* Keyboard Styles */
+.keyboard {
+  @apply flex flex-col items-center gap-2 my-4 w-full;
+}
+
+.keyboard-row {
+  @apply flex justify-center gap-2 w-full;
+}
+
+.keyboard-key {
+  @apply flex items-center justify-center rounded font-bold cursor-pointer select-none;
+  height: 58px;
+  min-width: 40px;
+  padding: 0 16px;
+  background-color: var(--keyboard);
+  color: #1a1a1b;
+  font-size: 1.25rem;
+  text-transform: uppercase;
+  transition: all 0.2s ease;
+}
+
+.keyboard-key.wide {
+  min-width: 64px;
+}
+
+.keyboard-key.correct {
+  background-color: var(--wordle-green);
+  color: white;
+}
+
+.keyboard-key.present {
+  background-color: var(--wordle-yellow);
+  color: white;
+}
+
+.keyboard-key.absent {
+  background-color: var(--wordle-gray);
+  color: white;
+}
+
+/* Game Board */
+.game-board {
+  @apply flex flex-col items-center justify-center my-8;
+}
+
+.board-row {
+  @apply flex gap-2 mb-2;
+}
+
+.letter-tile {
+  @apply flex items-center justify-center font-bold border-2 border-gray-300 text-2xl;
+  width: 62px;
+  height: 62px;
+  text-transform: uppercase;
+  transition: all 0.3s ease;
+}
+
+.letter-tile.filled {
+  @apply border-gray-500;
+}
+
+.letter-tile.correct {
+  @apply bg-wordle-green text-white border-wordle-green;
+}
+
+.letter-tile.present {
+  @apply bg-wordle-yellow text-white border-wordle-yellow;
+}
+
+.letter-tile.absent {
+  @apply bg-wordle-gray text-white border-wordle-gray;
+}
+
+/* Responsive Design */
+@media (max-width: 640px) {
+  .letter-tile {
+    width: 50px;
+    height: 50px;
+    font-size: 1.25rem;
+  }
+  
+  .keyboard-key {
+    height: 50px;
+    min-width: 30px;
+    font-size: 1rem;
+    padding: 0 10px;
+  }
+  
+  .keyboard-key.wide {
+    min-width: 50px;
+  }
+}
+
+/* Layout */
+.container {
+  @apply mx-auto px-4 max-w-4xl w-full;
+}
+
+/* Utility Classes */
+.text-shadow {
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.transition-all {
+  transition: all 0.3s ease;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  @apply bg-gray-100;
+}
+
+::-webkit-scrollbar-thumb {
+  @apply bg-gray-400 rounded-full;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  @apply bg-gray-500;
+}
