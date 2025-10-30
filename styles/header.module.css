@@ -77,6 +77,32 @@
 
 .navLink:hover {
   color: #bfdbfe;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.navItemWordle .navLink {
+  color: #fde047; /* Yellow color for Wordle */
+  font-weight: 600;
+  position: relative;
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.25rem;
+  background-color: rgba(37, 99, 235, 0.2);
+}
+
+.navItemScrabble .navLink {
+  color: #86efac; /* Green color for Scrabble */
+  font-weight: 600;
+  position: relative;
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.25rem;
+  background-color: rgba(37, 99, 235, 0.2);
+}
+
+.navItemWordle .navLink:hover,
+.navItemScrabble .navLink:hover {
+  background-color: rgba(37, 99, 235, 0.4);
+  text-decoration: none;
 }
 
 .navLink::after {
