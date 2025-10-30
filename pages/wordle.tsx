@@ -214,11 +214,16 @@ export default function Wordle() {
 
       <div className="w-full max-w-md">
         <header className="text-center mb-6 relative">
-          <div className="flex items-center justify-center gap-2">
-            <h1 className="text-3xl font-bold text-gray-800">Wordle</h1>
+          <div className="relative w-full">
+            <div className="flex flex-col items-center gap-1">
+              <h1 className="text-3xl font-bold text-gray-800">Daily Wordle</h1>
+              <p className="text-sm text-gray-500">
+                {new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
+              </p>
+            </div>
             <button 
               onClick={() => setShowHelp(true)}
-              className="w-6 h-6 rounded-full bg-gray-200 text-gray-600 flex items-center justify-center text-sm font-bold hover:bg-gray-300 transition-colors"
+              className="absolute top-0 right-0 w-8 h-8 rounded-full bg-gray-200 text-gray-600 flex items-center justify-center text-base font-bold hover:bg-gray-300 transition-colors"
               aria-label="How to play"
             >
               ?
