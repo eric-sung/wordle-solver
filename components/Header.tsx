@@ -24,6 +24,11 @@ export default function Header() {
                   Home
                 </Link>
               </li>
+               <li className={styles.navItem}>
+                <Link href="/wordle" className={styles.navLink}>
+                  Daily Wordle
+                </Link>
+              </li>
               <li className={styles.navItem}>
                 <Link href="/howtoplay" className={styles.navLink}>
                   How to Play
