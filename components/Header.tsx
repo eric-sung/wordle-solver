@@ -26,17 +26,12 @@ export default function Header() {
               </li>
                <li className={`${styles.navItem} ${styles.navItemWordle}`}>
                 <Link href="/wordle" className={styles.navLink}>
-                  Daily Wordle
+                  Wordle
                 </Link>
               </li>
               <li className={`${styles.navItem} ${styles.navItemScrabble}`}>
-                <Link href="/crossword" className={styles.navLink}>
+                <Link href="/fillins" className={styles.navLink}>
                   Crossword
-                </Link>
-              </li>
-              <li className={styles.navItem}>
-                <Link href="/howtoplay" className={styles.navLink}>
-                  How to Play
                 </Link>
               </li>
               <li className={styles.navItem}>
