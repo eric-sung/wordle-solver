@@ -31,7 +31,7 @@ export default function Header() {
               </li>
               <li className={`${styles.navItem} ${styles.navItemScrabble}`}>
                 <Link href="/fillins" className={styles.navLink}>
-                  FillIn
+                  More
                 </Link>
               </li>
               <li className={styles.navItem}>
