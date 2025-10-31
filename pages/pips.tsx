@@ -402,63 +402,56 @@ const PipsGame = () => {
         <meta name="description" content="Play Pips - A domino puzzle game inspired by NYT" />
       </Head>
 
-      <main className="max-w-6xl mx-auto">
+      <main className="max-w-4xl mx-auto">
         <div className="flex justify-between items-center mb-6">
           <h1 className="text-3xl font-bold">Pips</h1>
-          <button 
-            onClick={() => setShowHelp(true)}
-            className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
-          >
-            How to Play
-          </button>
+          <div className="flex space-x-4">
+            <button 
+              onClick={() => setShowHelp(true)}
+              className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
+            >
+              How to Play
+            </button>
+            <button 
+              onClick={initializeGame}
+              className="px-4 py-2 bg-red-500 text-white rounded hover:bg-red-600"
+            >
+              New Game
+            </button>
+          </div>
         </div>
 
         {message && (
-          <div className={`p-3 mb-4 rounded ${
+          <div className={`p-3 mb-6 rounded text-center ${
             message.includes('solved') ? 'bg-green-100 text-green-800' : 'bg-blue-100 text-blue-800'
           }`}>
             {message}
           </div>
         )}
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Game Board */}
-          <div className="lg:col-span-2">
-            <div className="bg-white p-4 rounded-lg shadow-md">
-              <h2 className="text-xl font-semibold mb-4">Puzzle</h2>
-              <div className="inline-block border-2 border-gray-800">
-                {board.map((row, rowIndex) => (
-                  <div key={rowIndex} className="flex">
-                    {row.map((_, colIndex) => renderCell(rowIndex, colIndex))}
-                  </div>
-                ))}
+        {/* Game Board */}
+        <div className="bg-white p-6 rounded-lg shadow-md mb-8">
+          <h2 className="text-xl font-semibold mb-4">Puzzle</h2>
+          <div className="inline-block border-2 border-gray-200 rounded-lg overflow-hidden">
+            {board.map((row, rowIndex) => (
+              <div key={rowIndex} className="flex">
+                {row.map((_, colIndex) => renderCell(rowIndex, colIndex))}
               </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Domino Bank */}
+        <div className="bg-white p-6 rounded-lg shadow-md">
+          <div className="flex justify-between items-center mb-4">
+            <h2 className="text-xl font-semibold">Dominoes</h2>
+            <div className="text-sm text-gray-600">
+              <p>• Tap to rotate • Drag to place • Click to remove</p>
             </div>
           </div>
-
-          {/* Domino Bank */}
-          <div>
-            <div className="bg-white p-4 rounded-lg shadow-md mb-6">
-              <h2 className="text-xl font-semibold mb-4">Dominoes</h2>
-              <div className="grid grid-cols-3 gap-2">
-                {dominoes.map(domino => renderDomino(domino))}
-              </div>
-            </div>
-
-            <div className="bg-white p-4 rounded-lg shadow-md">
-              <h2 className="text-xl font-semibold mb-2">Controls</h2>
-              <div className="space-y-2">
-                <p className="text-sm">• Tap to rotate dominoes</p>
-                <p className="text-sm">• Drag to place (don't press too long)</p>
-                <p className="text-sm">• Click placed dominoes to remove</p>
-                <button 
-                  onClick={initializeGame}
-                  className="mt-4 w-full py-2 bg-red-500 text-white rounded hover:bg-red-600"
-                >
-                  New Game
-                </button>
-              </div>
-            </div>
+          
+          <div className="grid grid-cols-4 sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-7 gap-3">
+            {dominoes.map(domino => renderDomino(domino))}
           </div>
         </div>
       </main>
