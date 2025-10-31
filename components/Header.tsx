@@ -29,10 +29,26 @@ export default function Header() {
                   Wordle
                 </Link>
               </li>
-              <li className={`${styles.navItem} ${styles.navItemScrabble}`}>
-                <Link href="/fillins" className={styles.navLink}>
-                  More
-                </Link>
+              <li className={`${styles.navItem} ${styles.navItemScrabble} ${styles.dropdownContainer}`}>
+                <div className={styles.dropdown}>
+                  <button className={`${styles.navLink} ${styles.dropdownToggle}`}>
+                    More
+                  </button>
+                  <div className={styles.dropdownMenu}>
+                    <Link href="/pips" className={styles.dropdownItem}>
+                      Pips
+                    </Link>
+                    <Link href="/connections" className={styles.dropdownItem}>
+                      Connections
+                    </Link>
+                    <Link href="/mini-crossword" className={styles.dropdownItem}>
+                      Mini Crossword
+                    </Link>
+                    <Link href="/stands" className={styles.dropdownItem}>
+                      Stands
+                    </Link>
+                  </div>
+                </div>
               </li>
               <li className={styles.navItem}>
                 <Link href="/about" className={styles.navLink}>

@@ -59,11 +59,16 @@
   margin: 0;
   padding: 0;
   gap: 1.5rem;
+  align-items: center;
+  height: 100%;
 }
 
 .navItem {
   margin: 0;
   padding: 0;
+  display: flex;
+  align-items: center;
+  height: 100%;
 }
 
 .navLink {
@@ -118,4 +123,88 @@
 
 .navLink:hover::after {
   width: 100%;
+}
+
+/* Dropdown styles */
+.dropdownContainer {
+  position: relative;
+  display: inline-block;
+}
+
+.dropdown {
+  position: relative;
+  display: inline-block;
+}
+
+.dropdownToggle {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: inherit;
+  color: #86efac;
+  font-weight: 600;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.25rem;
+  background-color: rgba(37, 99, 235, 0.2);
+  display: inline-flex;
+  align-items: center;
+  height: 100%;
+  box-sizing: border-box;
+  line-height: 1.5;
+}
+
+.dropdownToggle:hover {
+  background-color: rgba(37, 99, 235, 0.4);
+  text-decoration: none;
+}
+
+.dropdownMenu {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 1000;
+  display: none;
+  min-width: 160px;
+  padding: 0.5rem 0;
+  margin: 0.125rem 0 0;
+  font-size: 1rem;
+  color: #1a202c;
+  text-align: left;
+  list-style: none;
+  background-color: #fff;
+  background-clip: padding-box;
+  border: 1px solid rgba(0, 0, 0, 0.15);
+  border-radius: 0.25rem;
+  box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.175);
+}
+
+.dropdown:hover .dropdownMenu {
+  display: block;
+}
+
+.dropdownItem {
+  display: block;
+  width: 100%;
+  padding: 0.25rem 1.5rem;
+  clear: both;
+  font-weight: 400;
+  color: #1a202c;
+  text-align: inherit;
+  white-space: nowrap;
+  background-color: transparent;
+  border: 0;
+  text-decoration: none;
+  transition: background-color 0.15s ease-in-out;
+}
+
+.dropdownItem:hover {
+  background-color: #f8f9fa;
+  color: #16181b;
+  text-decoration: none;
+}
+
+.dropdownItem:active {
+  background-color: #e9ecef;
+  color: #16181b;
 }
