@@ -124,7 +124,8 @@ const MiniCrossword = () => {
   };
 
   const handleCellClick = (row: number, col: number) => {
-    if (grid[row][col].isBlack) return;
+    // Check if the cell exists and is not black
+    if (!grid[row] || !grid[row][col] || grid[row][col].isBlack) return;
 
     const newGrid = grid.map((r, rIdx) =>
       r.map((cell, cIdx) => ({
@@ -321,20 +322,14 @@ const MiniCrossword = () => {
         <meta name="description" content="Play Mini Crossword - A fun word puzzle game" />
       </Head>
 
-      <header className="bg-blue-600 text-white p-4">
-        <div className="container mx-auto flex justify-between items-center">
-          <Link href="/" className="text-2xl font-bold">Word Games</Link>
-          <nav>
-            <ul className="flex space-x-4">
-              <li><button onClick={() => setShowHelp(true)} className="hover:underline">Help</button></li>
-            </ul>
-          </nav>
-        </div>
-      </header>
-
       <main className="container mx-auto p-4">
         <h1 className="text-3xl font-bold text-center my-6">Mini Crossword</h1>
-        
+        {/* <button onClick={() => setShowHelp(true)} className="hover:underline">Help</button> */}
+
+        <div className="flex justify-center mb-6">
+          <button onClick={() => setShowHelp(true)} className="hover:underline">How to play</button>
+        </div>
+
         <div className="flex flex-col md:flex-row gap-8">
           {/* Game Board */}
           <div className="flex-1 flex flex-col items-center">
