@@ -50,7 +50,7 @@ const StrandsGame = () => {
       newGrid.push(newRow);
     }
     setGrid(newGrid);
-    setFoundWords(puzzle.themeWords.map(word => ({
+    setFoundWords(puzzle.themeWords.map((word: { text: string; positions: { row: number; col: number }[]; row?: number; col?: number }) => ({
       ...word,
       isFound: false
     })));
