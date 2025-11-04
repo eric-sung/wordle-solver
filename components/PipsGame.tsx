@@ -51,6 +51,125 @@ export const PipsGame: React.FC = () => {
   const [level, setLevel] = useState(1);
   const [hint, setHint] = useState<string | null>(null);
 
+  // Function to draw a single pip
+  const drawPip = (ctx: CanvasRenderingContext2D, x: number, y: number, size: number) => {
+    ctx.beginPath();
+    ctx.arc(x, y, size, 0, Math.PI * 2);
+    ctx.fill();
+  };
+
+  // Function to draw pips based on value
+  const drawPips = (ctx: CanvasRenderingContext2D, value: number, x: number, y: number, width: number, height: number) => {
+    const pipSize = Math.min(width, height) * 0.15;
+    const centerX = x + width / 2;
+    const centerY = y + height / 2;
+    const offset = Math.min(width, height) * 0.25;
+    
+    ctx.fillStyle = '#333';
+    
+    // Draw pips based on value (1-6)
+    switch(value) {
+      case 1:
+        drawPip(ctx, centerX, centerY, pipSize);
+        break;
+      case 2:
+        drawPip(ctx, x + offset, y + offset, pipSize);
+        drawPip(ctx, x + width - offset, y + height - offset, pipSize);
+        break;
+      case 3:
+        drawPip(ctx, x + offset, y + offset, pipSize);
+        drawPip(ctx, centerX, centerY, pipSize);
+        drawPip(ctx, x + width - offset, y + height - offset, pipSize);
+        break;
+      case 4:
+        drawPip(ctx, x + offset, y + offset, pipSize);
+        drawPip(ctx, x + width - offset, y + offset, pipSize);
+        drawPip(ctx, x + offset, y + height - offset, pipSize);
+        drawPip(ctx, x + width - offset, y + height - offset, pipSize);
+        break;
+      case 5:
+        drawPip(ctx, x + offset, y + offset, pipSize);
+        drawPip(ctx, x + width - offset, y + offset, pipSize);
+        drawPip(ctx, centerX, centerY, pipSize);
+        drawPip(ctx, x + offset, y + height - offset, pipSize);
+        drawPip(ctx, x + width - offset, y + height - offset, pipSize);
+        break;
+      case 6:
+        drawPip(ctx, x + offset, y + offset, pipSize);
+        drawPip(ctx, x + offset, centerY, pipSize);
+        drawPip(ctx, x + offset, y + height - offset, pipSize);
+        drawPip(ctx, x + width - offset, y + offset, pipSize);
+        drawPip(ctx, x + width - offset, centerY, pipSize);
+        drawPip(ctx, x + width - offset, y + height - offset, pipSize);
+        break;
+    }
+  };
+
+  // Function to draw a single domino
+  const drawDomino = (ctx: CanvasRenderingContext2D, domino: Domino, row: number, col: number) => {
+    const x = col * GRID_SIZE + PADDING;
+    const y = row * GRID_SIZE + PADDING;
+    const width = domino.isVertical ? GRID_SIZE : GRID_SIZE * 2;
+    const height = domino.isVertical ? GRID_SIZE * 2 : GRID_SIZE;
+    const cornerRadius = 5;
+    
+    // Draw domino background with shadow
+    ctx.save();
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.3)';
+    ctx.shadowBlur = 5;
+    ctx.shadowOffsetX = 2;
+    ctx.shadowOffsetY = 2;
+    
+    // Draw rounded rectangle for domino
+    ctx.beginPath();
+    ctx.moveTo(x + cornerRadius, y);
+    ctx.arcTo(x + width, y, x + width, y + height, cornerRadius);
+    ctx.arcTo(x + width, y + height, x, y + height, cornerRadius);
+    ctx.arcTo(x, y + height, x, y, cornerRadius);
+    ctx.arcTo(x, y, x + width, y, cornerRadius);
+    ctx.closePath();
+    
+    // Fill with gradient
+    const gradient = ctx.createLinearGradient(x, y, x + width, y + height);
+    gradient.addColorStop(0, '#f8f9fa');
+    gradient.addColorStop(1, '#e9ecef');
+    ctx.fillStyle = gradient;
+    ctx.fill();
+    
+    // Draw border
+    ctx.strokeStyle = '#495057';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    
+    ctx.restore();
+    
+    // Draw center line
+    ctx.beginPath();
+    if (domino.isVertical) {
+      ctx.moveTo(x, y + height / 2);
+      ctx.lineTo(x + width, y + height / 2);
+    } else {
+      ctx.moveTo(x + width / 2, y);
+      ctx.lineTo(x + width / 2, y + height);
+    }
+    ctx.strokeStyle = '#adb5bd';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    
+    // Draw pips
+    if (domino.isVertical) {
+      // Top half (first value)
+      drawPips(ctx, domino.values[0], x, y, width, height / 2);
+      // Bottom half (second value)
+      drawPips(ctx, domino.values[1], x, y + height / 2, width, height / 2);
+    } else {
+      // Left half (first value)
+      drawPips(ctx, domino.values[0], x, y, width / 2, height);
+      // Right half (second value)
+      drawPips(ctx, domino.values[1], x + width / 2, y, width / 2, height);
+    }
+  };
+
   // Draw the game board
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -63,7 +182,7 @@ export const PipsGame: React.FC = () => {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     
     // Set up the grid style
-    ctx.strokeStyle = '#ccc';
+    ctx.strokeStyle = '#e9ecef';
     ctx.lineWidth = 1;
     
     // Draw vertical lines
@@ -554,18 +673,32 @@ export const PipsGame: React.FC = () => {
         }
         
         .domino {
+          position: relative;
+          width: 60px;
+          height: 30px;
+          margin: 5px;
+          background: #f8f9fa;
+          border: 1.5px solid #495057;
+          border-radius: 3px;
+          cursor: pointer;
+          transition: all 0.2s ease;
+          box-shadow: 1px 1px 3px rgba(0, 0, 0, 0.1);
           display: flex;
           justify-content: space-between;
           align-items: center;
-          width: 100%;
-          height: 50px;
-          background: #f8f9fa;
-          border: 2px solid #dee2e6;
-          border-radius: 5px;
-          padding: 0 15px;
-          cursor: pointer;
-          user-select: none;
-          transition: all 0.2s ease;
+          padding: 0;
+          overflow: hidden;
+        }
+        
+        .domino::before {
+          content: '';
+          position: absolute;
+          top: 0;
+          left: 50%;
+          transform: translateX(-50%);
+          width: 1px;
+          height: 100%;
+          background: #adb5bd;
         }
         
         .domino:hover {
@@ -580,9 +713,19 @@ export const PipsGame: React.FC = () => {
         }
         
         .domino span {
-          font-size: 1.2em;
+          flex: 1;
+          height: 100%;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 0.9em;
           font-weight: bold;
-          color: #2c3e50;
+          color: #212529;
+          position: relative;
+        }
+        
+        .domino span:first-child {
+          border-right: 1px solid #adb5bd;
         }
         
         .controls {
