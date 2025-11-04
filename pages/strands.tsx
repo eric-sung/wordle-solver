@@ -179,31 +179,23 @@ const StrandsGame = () => {
         <meta name="description" content="Play Strands, a word search game" />
       </Head> */}
 
-      <header className="bg-blue-600 text-white p-4">
-        <div className="container mx-auto">
-          <div className="flex justify-between items-center mb-2">
-            <h1 className="text-2xl font-bold">Strands</h1>
-            <div className="flex space-x-4">
-              <button 
-                onClick={() => setShowHelp(!showHelp)}
-                className="px-3 py-1 bg-blue-700 rounded hover:bg-blue-800"
-              >
-                {showHelp ? 'Hide Help' : 'Help'}
-              </button>
-              <button 
-                onClick={resetGame}
-                className="px-3 py-1 bg-blue-700 rounded hover:bg-blue-800"
-              >
-                Reset Puzzle
-              </button>
+      <header className="text-center mb-6 relative">
+          <div className="relative w-full">
+            <div className="flex flex-col items-center gap-1">
+              <h1 className="text-3xl font-bold text-gray-800">Strands</h1>
+              <p className="text-sm text-gray-500">
+                {puzzle.theme}
+              </p>
             </div>
+            <button 
+              onClick={() => setShowHelp(true)}
+              className="absolute top-0 right-0 w-8 h-8 rounded-full bg-gray-200 text-gray-600 flex items-center justify-center text-base font-bold hover:bg-gray-300 transition-colors"
+              aria-label="How to play"
+            >
+              ?
+            </button>
           </div>
-          <div className="text-sm">
-            <p className="font-medium">{puzzle.theme}</p>
-            <p>Puzzle #{puzzle.id}</p>
-          </div>
-        </div>
-      </header>
+        </header>
 
       <main className="container mx-auto p-4">
         <div className="flex flex-col md:flex-row gap-8">
@@ -248,19 +240,7 @@ const StrandsGame = () => {
               >
                 Submit
               </button>
-              <button
-                onClick={clearSelection}
-                className="px-4 py-2 bg-gray-200 text-gray-800 rounded hover:bg-gray-300 transition-colors"
-              >
-                Clear
-              </button>
-              <button
-                onClick={getHint}
-                className="px-4 py-2 bg-yellow-500 text-white rounded hover:bg-yellow-600 transition-colors"
-                disabled={foundWords.every(w => w.isFound)}
-              >
-                Hint
-              </button>
+              
               <button
                 onClick={resetGame}
                 className="px-4 py-2 bg-red-500 text-white rounded hover:bg-red-600 transition-colors"
@@ -273,7 +253,7 @@ const StrandsGame = () => {
           {/* Found Words */}
           <div className="md:w-64">
             <h2 className="text-xl font-bold mb-4">Theme Words</h2>
-            {puzzle.theme}
+           
             <ul className="space-y-2">
               {foundWords.map((word, index) => (
                 <li 
