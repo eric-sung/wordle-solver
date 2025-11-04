@@ -16,6 +16,15 @@ const nextConfig = {
     // Enables the styled-components SWC transform
     styledComponents: true,
   },
+  // Webpack configuration
+  webpack: (config, { isServer }) => {
+    // Add any webpack configurations here
+    return config;
+  },
+  // Disable Turbopack explicitly for now
+  experimental: {
+    turbo: undefined
+  },
   async headers() {
     return [
       {
@@ -43,9 +52,9 @@ const nextConfig = {
   },
   experimental: {
     // Enable concurrent features
-    concurrentFeatures: true,
+    // concurrentFeatures: true,
     // Enable server components (if using Next.js 12+)
-    serverComponents: true,
+    // serverComponents: true,
   },
   // Environment variables that should be exposed to the browser
   env: {
