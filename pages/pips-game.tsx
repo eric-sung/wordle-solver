@@ -1,266 +1,505 @@
 import { NextPage } from 'next';
 import dynamic from 'next/dynamic';
 import Head from 'next/head';
+import { useState } from 'react';
 
 // Dynamically import the PipsGame component with SSR disabled
-const PipsGame = dynamic(() => import('../components/PipsGame'), {
+const PipsGame = dynamic(() => import('@/components/PipsGame'), {
   ssr: false, // Disable server-side rendering for canvas operations
+  loading: () => <div className="game-loading">Loading game...</div>
 });
 
 const PipsGamePage: NextPage = () => {
+  const [showInstructions, setShowInstructions] = useState(false);
+  const [showLegend, setShowLegend] = useState(false);
+
   return (
-    <div className="page-container">
+    <div className="pips-game-page">
       <Head>
-        <title>Pips Game - Free Strategic Domino Puzzles</title>
+        <title>Pips Game - Strategic Domino Puzzles</title>
         <meta 
           name="description" 
-          content="Play Pips Game - An unlimited free online domino puzzle inspired by NYT puzzles. Place dominoes strategically to solve mathematical challenges from easy to hard difficulty levels."
+          content="Challenge your mind with Pips Game - A strategic domino puzzle game where you place dominoes to satisfy region conditions. Play now for free!"
         />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <link rel="icon" href="/favicon.ico" />
       </Head>
 
-      <header className="header">
+      <header className="game-header">
         <div className="container">
-          <h1>Pips Game</h1>
-          <p className="subtitle">Strategic Domino Puzzles</p>
+          <div className="header-content">
+            <h1>Pips Game</h1>
+            <p className="subtitle">Strategic Domino Puzzles</p>
+          </div>
+          <div className="header-actions">
+            <button 
+              className="btn btn-icon"
+              onClick={() => setShowInstructions(!showInstructions)}
+              aria-label={showInstructions ? 'Hide instructions' : 'Show instructions'}
+            >
+              <span className="material-icons">help_outline</span>
+              <span>How to Play</span>
+            </button>
+            <button 
+              className="btn btn-icon"
+              onClick={() => setShowLegend(!showLegend)}
+              aria-label={showLegend ? 'Hide legend' : 'Show legend'}
+            >
+              <span className="material-icons">info_outline</span>
+              <span>Legend</span>
+            </button>
+          </div>
         </div>
       </header>
 
-      <main className="main-content">
+      <main className="game-container">
         <div className="container">
-          <div className="game-section">
+          {(showInstructions || showLegend) && (
+            <div className="overlay-panels">
+              {showInstructions && (
+                <div className="panel instructions-panel">
+                  <div className="panel-header">
+                    <h2>How to Play</h2>
+                    <button 
+                      className="btn-close"
+                      onClick={() => setShowInstructions(false)}
+                      aria-label="Close instructions"
+                    >
+                      <span className="material-icons">close</span>
+                    </button>
+                  </div>
+                  <div className="panel-content">
+                    <ol>
+                      <li><strong>Drag and drop</strong> dominoes from the left panel onto the game board</li>
+                      <li>Each colored region has a <strong>condition</strong> that must be satisfied</li>
+                      <li>Place dominoes <strong>horizontally or vertically</strong> to cover two adjacent cells</li>
+                      <li>All dominoes must be placed to complete the puzzle</li>
+                      <li>Use the <strong>level selector</strong> to adjust the difficulty</li>
+                      <li>Click on a placed domino to <strong>rotate</strong> it (if possible)</li>
+                    </ol>
+                  </div>
+                </div>
+              )}
+
+              {showLegend && (
+                <div className="panel legend-panel">
+                  <div className="panel-header">
+                    <h2>Region Conditions</h2>
+                    <button 
+                      className="btn-close"
+                      onClick={() => setShowLegend(false)}
+                      aria-label="Close legend"
+                    >
+                      <span className="material-icons">close</span>
+                    </button>
+                  </div>
+                  <div className="panel-content">
+                    <div className="legend-item">
+                      <div className="legend-icon">= 3</div>
+                      <div className="legend-text"><strong>Equals 3</strong> - Sum of pips must equal 3</div>
+                    </div>
+                    <div className="legend-item">
+                      <div className="legend-icon">&gt; 2</div>
+                      <div className="legend-text"><strong>Greater than 2</strong> - Sum must be greater than 2</div>
+                    </div>
+                    <div className="legend-item">
+                      <div className="legend-icon">&lt; 5</div>
+                      <div className="legend-text"><strong>Less than 5</strong> - Sum must be less than 5</div>
+                    </div>
+                    <div className="legend-item">
+                      <div className="legend-icon">≠ 4</div>
+                      <div className="legend-text"><strong>Not equal to 4</strong> - Sum must not be 4</div>
+                    </div>
+                    <div className="legend-item">
+                      <div className="legend-icon">Σ = 6</div>
+                      <div className="legend-text"><strong>Sum equals 6</strong> - Alternative notation for = 6</div>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          <div className="game-wrapper">
             <PipsGame />
-          </div>
-          
-          <div className="instructions">
-            <h2>How to Play</h2>
-            <div className="instructions-grid">
-              <div className="instruction-card">
-                <h3>1. Place Dominoes</h3>
-                <p>Drag dominoes from the panel to the board. Each domino must cover exactly two adjacent cells.</p>
-              </div>
-              
-              <div className="instruction-card">
-                <h3>2. Rotate</h3>
-                <p>Click on a domino in the panel to rotate it between horizontal and vertical orientations.</p>
-              </div>
-              
-              <div className="instruction-card">
-                <h3>3. Remove</h3>
-                <p>Click on a placed domino to remove it from the board and return it to the panel.</p>
-              </div>
-              
-              <div className="instruction-card">
-                <h3>4. Solve the Puzzle</h3>
-                <p>Fill the board so that all region conditions are satisfied to complete the level.</p>
-              </div>
-            </div>
-            
-            <div className="conditions">
-              <h3>Region Conditions</h3>
-              <ul>
-                <li><strong>Number (e.g., 5)</strong>: Dots must add up to this number</li>
-                <li><strong>Equal (=)</strong>: All dots in the region must be the same</li>
-                <li><strong>Not Equal (≠)</strong>: All dots in the region must be different</li>
-                <li><strong>{'<X'}</strong>: Sum of dots must be less than X</li>
-                <li><strong>{'>X'}</strong>: Sum of dots must be greater than X</li>
-              </ul>
-            </div>
           </div>
         </div>
       </main>
 
-      <footer className="footer">
+      <footer className="game-footer">
         <div className="container">
-          <p>© {new Date().getFullYear()} Pips Game - A strategic domino puzzle game</p>
-          <p className="inspired">Inspired by NYT puzzles</p>
+          <p>© {new Date().getFullYear()} Pips Game - A strategic domino puzzle</p>
+          <div className="footer-links">
+            <a href="/about" className="footer-link">About</a>
+            <a href="/privacy" className="footer-link">Privacy Policy</a>
+            <a href="/terms" className="footer-link">Terms of Service</a>
+          </div>
         </div>
       </footer>
 
       <style jsx global>{`
-        :root {
-          --primary-color: #3498db;
-          --secondary-color: #2c3e50;
-          --accent-color: #e74c3c;
-          --light-bg: #f8f9fa;
-          --dark-bg: #2c3e50;
-          --text-color: #333;
-          --light-text: #f8f9fa;
-          --border-radius: 8px;
-          --box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-          --transition: all 0.3s ease;
-        }
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
         
+        :root {
+          --primary-color: #4a6bdf;
+          --primary-dark: #3a56c8;
+          --text-color: #2d3748;
+          --text-light: #718096;
+          --bg-color: #f7fafc;
+          --panel-bg: #ffffff;
+          --border-color: #e2e8f0;
+          --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.1);
+          --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+          --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+          --border-radius: 8px;
+          --transition: all 0.2s ease;
+        }
+
         * {
-          box-sizing: border-box;
           margin: 0;
           padding: 0;
+          box-sizing: border-box;
         }
-        
+
         body {
           margin: 0;
           padding: 0;
-          font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-          line-height: 1.6;
+          font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
           color: var(--text-color);
-          background-color: var(--light-bg);
+          background-color: var(--bg-color);
+          line-height: 1.5;
+          -webkit-font-smoothing: antialiased;
+          -moz-osx-font-smoothing: grayscale;
         }
-        
+
+        .material-icons {
+          font-family: 'Material Icons';
+          font-weight: normal;
+          font-style: normal;
+          font-size: 1.25rem;
+          line-height: 1;
+          letter-spacing: normal;
+          text-transform: none;
+          display: inline-block;
+          white-space: nowrap;
+          word-wrap: normal;
+          direction: ltr;
+          -webkit-font-feature-settings: 'liga';
+          -webkit-font-smoothing: antialiased;
+          vertical-align: middle;
+        }
+      `}</style>
+
+      <style jsx>{`
+        .pips-game-page {
+          display: flex;
+          flex-direction: column;
+          min-height: 100vh;
+        }
+
         .container {
           width: 100%;
           max-width: 1200px;
           margin: 0 auto;
-          padding: 0 20px;
+          padding: 0 1.5rem;
         }
-        
-        a {
-          color: var(--primary-color);
-          text-decoration: none;
-          transition: var(--transition);
+
+        /* Header Styles */
+        .game-header {
+          background: linear-gradient(135deg, #4a6bdf, #3a56c8);
+          color: white;
+          padding: 1.5rem 0;
+          box-shadow: var(--shadow-sm);
+          position: relative;
+          z-index: 10;
         }
-        
-        a:hover {
-          text-decoration: underline;
-        }
-        
-        h1, h2, h3, h4, h5, h6 {
-          color: var(--secondary-color);
+
+        .header-content {
+          text-align: center;
           margin-bottom: 1rem;
+        }
+
+        .header-actions {
+          display: flex;
+          justify-content: center;
+          gap: 1rem;
+          flex-wrap: wrap;
+        }
+
+        h1 {
+          font-size: 2.25rem;
+          font-weight: 700;
+          margin: 0;
           line-height: 1.2;
         }
-        
-        .header {
-          background-color: var(--secondary-color);
-          color: white;
-          padding: 2rem 0;
-          text-align: center;
-          margin-bottom: 2rem;
-        }
-        
-        .header h1 {
-          color: white;
-          font-size: 2.5rem;
-          margin-bottom: 0.5rem;
-        }
-        
+
         .subtitle {
-          font-size: 1.2rem;
+          font-size: 1.1rem;
+          opacity: 0.9;
+          margin-top: 0.5rem;
+        }
+
+        /* Game Container */
+        .game-container {
+          flex: 1;
+          padding: 2rem 0;
+          position: relative;
+        }
+
+        .game-wrapper {
+          background: var(--panel-bg);
+          border-radius: var(--border-radius);
+          box-shadow: var(--shadow-md);
+          overflow: hidden;
+          position: relative;
+        }
+
+        /* Buttons */
+        .btn {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 0.5rem;
+          padding: 0.5rem 1rem;
+          border-radius: 6px;
+          font-weight: 500;
+          font-size: 0.9375rem;
+          line-height: 1.5;
+          cursor: pointer;
+          transition: var(--transition);
+          border: 1px solid transparent;
+          background-color: transparent;
+          color: white;
+        }
+
+        .btn:hover {
           opacity: 0.9;
         }
-        
-        .main-content {
-          padding: 2rem 0;
+
+        .btn:active {
+          transform: translateY(1px);
         }
-        
-        .game-section {
-          background: white;
-          border-radius: var(--border-radius);
-          box-shadow: var(--box-shadow);
-          padding: 2rem;
-          margin-bottom: 2rem;
+
+        .btn-icon {
+          background-color: rgba(255, 255, 255, 0.1);
+          border: 1px solid rgba(255, 255, 255, 0.2);
         }
-        
-        .instructions {
-          background: white;
-          border-radius: var(--border-radius);
-          box-shadow: var(--box-shadow);
-          padding: 2rem;
+
+        .btn-icon:hover {
+          background-color: rgba(255, 255, 255, 0.2);
         }
-        
-        .instructions h2 {
-          text-align: center;
-          font-size: 2rem;
-          margin-bottom: 2rem;
-          color: var(--secondary-color);
-        }
-        
-        .instructions-grid {
-          display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-          gap: 2rem;
-          margin-bottom: 3rem;
-        }
-        
-        .instruction-card {
-          background: var(--light-bg);
-          border-radius: var(--border-radius);
-          padding: 1.5rem;
+
+        .btn-close {
+          background: none;
+          border: none;
+          color: var(--text-light);
+          cursor: pointer;
+          padding: 0.25rem;
+          border-radius: 50%;
+          display: flex;
+          align-items: center;
+          justify-content: center;
           transition: var(--transition);
         }
-        
-        .instruction-card:hover {
-          transform: translateY(-5px);
-          box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+
+        .btn-close:hover {
+          background-color: rgba(0, 0, 0, 0.05);
+          color: var(--text-color);
         }
-        
-        .instruction-card h3 {
-          color: var(--primary-color);
-          margin-bottom: 0.75rem;
-          font-size: 1.25rem;
+
+        /* Panels */
+        .overlay-panels {
+          display: flex;
+          flex-direction: column;
+          gap: 1.5rem;
+          margin-bottom: 2rem;
         }
-        
-        .conditions {
-          background: #f0f7ff;
+
+        .panel {
+          background: var(--panel-bg);
           border-radius: var(--border-radius);
+          box-shadow: var(--shadow-md);
+          overflow: hidden;
+        }
+
+        .panel-header {
+          padding: 1rem 1.5rem;
+          border-bottom: 1px solid var(--border-color);
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+        }
+
+        .panel-header h2 {
+          font-size: 1.25rem;
+          font-weight: 600;
+          margin: 0;
+        }
+
+        .panel-content {
           padding: 1.5rem;
-          margin-top: 2rem;
         }
-        
-        .conditions h3 {
-          text-align: center;
+
+        /* Instructions */
+        .instructions-panel ol {
+          padding-left: 1.5rem;
+        }
+
+        .instructions-panel li {
+          margin-bottom: 0.75rem;
+          line-height: 1.6;
+        }
+
+        .instructions-panel li:last-child {
+          margin-bottom: 0;
+        }
+
+        /* Legend */
+        .legend-item {
+          display: flex;
+          align-items: center;
           margin-bottom: 1rem;
-          color: var(--primary-color);
+          padding: 0.75rem;
+          background-color: var(--bg-color);
+          border-radius: 6px;
         }
-        
-        .conditions ul {
-          list-style-type: none;
-          padding: 0;
-          max-width: 600px;
-          margin: 0 auto;
+
+        .legend-item:last-child {
+          margin-bottom: 0;
         }
-        
-        .conditions li {
-          padding: 0.5rem 0;
-          border-bottom: 1px solid #dee2e6;
+
+        .legend-icon {
+          min-width: 3rem;
+          height: 3rem;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          background: white;
+          border-radius: 4px;
+          margin-right: 1rem;
+          font-weight: 600;
+          font-size: 1.1rem;
+          box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+          border: 1px solid var(--border-color);
         }
-        
-        .conditions li:last-child {
-          border-bottom: none;
+
+        .legend-text {
+          flex: 1;
         }
-        
-        .footer {
-          background-color: var(--secondary-color);
-          color: white;
-          text-align: center;
+
+        /* Footer */
+        .game-footer {
+          background-color: #2d3748;
+          color: #e2e8f0;
           padding: 2rem 0;
-          margin-top: 3rem;
+          margin-top: auto;
         }
-        
-        .footer p {
-          margin: 0.5rem 0;
+
+        .game-footer p {
+          margin: 0 0 1rem;
+          text-align: center;
+          font-size: 0.9375rem;
         }
-        
-        .inspired {
-          font-style: italic;
-          opacity: 0.8;
+
+        .footer-links {
+          display: flex;
+          justify-content: center;
+          gap: 1.5rem;
         }
-        
-        @media (max-width: 768px) {
-          .header h1 {
-            font-size: 2rem;
+
+        .footer-link {
+          color: #a0aec0;
+          text-decoration: none;
+          font-size: 0.875rem;
+          transition: color 0.2s;
+        }
+
+        .footer-link:hover {
+          color: white;
+          text-decoration: underline;
+        }
+
+        /* Loading State */
+        .game-loading {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          min-height: 400px;
+          font-size: 1.1rem;
+          color: var(--text-light);
+        }
+
+        /* Responsive Design */
+        @media (min-width: 768px) {
+          .header-content {
+            text-align: left;
+            margin-bottom: 0;
+          }
+          
+          .game-header .container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+          }
+          
+          .overlay-panels {
+            flex-direction: row;
+          }
+          
+          .panel {
+            flex: 1;
+          }
+          
+          .legend-item {
+            margin-bottom: 0.75rem;
+            padding: 0.5rem;
+          }
+          
+          .legend-icon {
+            min-width: 2.5rem;
+            height: 2.5rem;
+            margin-right: 0.75rem;
+          }
+        }
+
+        @media (max-width: 480px) {
+          .container {
+            padding: 0 1rem;
+          }
+          
+          .game-header {
+            padding: 1rem 0;
+          }
+          
+          h1 {
+            font-size: 1.75rem;
           }
           
           .subtitle {
             font-size: 1rem;
           }
           
-          .instructions-grid {
-            grid-template-columns: 1fr;
+          .btn {
+            padding: 0.4rem 0.75rem;
+            font-size: 0.875rem;
           }
           
-          .game-section, .instructions {
+          .panel-content {
             padding: 1rem;
+          }
+          
+          .legend-item {
+            flex-direction: column;
+            text-align: center;
+          }
+          
+          .legend-icon {
+            margin: 0 0 0.5rem;
+          }
+          
+          .footer-links {
+            flex-wrap: wrap;
+            gap: 0.75rem 1.5rem;
           }
         }
       `}</style>
