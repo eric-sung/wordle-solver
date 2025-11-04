@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
+import { getRandomPuzzle } from '../data/strandsPuzzles';
 
 type Cell = {
   letter: string;
@@ -15,26 +16,8 @@ type Word = {
   positions: { row: number; col: number }[];
 };
 
-const STRANDS_PUZZLE = {
-  id: 1,
-  title: 'Strands',
-  grid: [
-    ['C', 'A', 'T', 'C', 'H'],
-    ['R', 'I', 'N', 'G', 'E'],
-    ['B', 'A', 'T', 'H', 'T'],
-    ['P', 'O', 'O', 'L', 'U'],
-    ['S', 'W', 'I', 'M', 'S'],
-  ],
-  theme: 'Things you do at the pool',
-  themeWords: [
-    { text: 'CATCH', positions: [{row: 0, col: 0}, {row: 0, col: 1}, {row: 0, col: 2}, {row: 0, col: 3}, {row: 0, col: 4}] },
-    { text: 'BATHE', positions: [{row: 2, col: 0}, {row: 2, col: 1}, {row: 2, col: 2}, {row: 2, col: 3}, {row: 1, col: 4}] },
-    { text: 'SWIM', positions: [{row: 4, col: 0}, {row: 4, col: 1}, {row: 4, col: 2}, {row: 4, col: 3}] },
-    { text: 'POOL', positions: [{row: 3, col: 0}, {row: 3, col: 1}, {row: 3, col: 2}, {row: 3, col: 3}] },
-  ]
-};
-
 const StrandsGame = () => {
+  const [puzzle, setPuzzle] = useState(() => getRandomPuzzle());
   const [grid, setGrid] = useState<Cell[][]>([]);
   const [selectedCells, setSelectedCells] = useState<{row: number, col: number}[]>([]);
   const [foundWords, setFoundWords] = useState<Word[]>([]);
@@ -45,15 +28,20 @@ const StrandsGame = () => {
   // Initialize the grid
   useEffect(() => {
     initializeGrid();
-  }, []);
+    // Reset game state when puzzle changes
+    setSelectedCells([]);
+    // setFoundWords([]);
+    setMessage('');
+    setHintCount(0);
+  }, [puzzle]);
 
   const initializeGrid = () => {
     const newGrid: Cell[][] = [];
-    for (let row = 0; row < STRANDS_PUZZLE.grid.length; row++) {
+    for (let row = 0; row < puzzle.grid.length; row++) {
       const newRow: Cell[] = [];
-      for (let col = 0; col < STRANDS_PUZZLE.grid[row].length; col++) {
+      for (let col = 0; col < puzzle.grid[row].length; col++) {
         newRow.push({
-          letter: STRANDS_PUZZLE.grid[row][col],
+          letter: puzzle.grid[row][col],
           isSelected: false,
           isFound: false,
           isHint: false
@@ -62,7 +50,7 @@ const StrandsGame = () => {
       newGrid.push(newRow);
     }
     setGrid(newGrid);
-    setFoundWords(STRANDS_PUZZLE.themeWords.map(word => ({
+    setFoundWords(puzzle.themeWords.map(word => ({
       ...word,
       isFound: false
     })));
@@ -179,34 +167,45 @@ const StrandsGame = () => {
     setHintCount(0);
   };
 
+  // Initialize with a random puzzle on first load
+  useEffect(() => {
+    setPuzzle(getRandomPuzzle());
+  }, []);
+
   return (
-    <div className="min-h-screen bg-gray-50">
-      <Head>
-        <title>Strands | Word Games</title>
-        <meta name="description" content="Play Strands - A fun word search game" />
-      </Head>
+    <div className="min-h-screen bg-gray-100">
+      {/* <Head>
+        <title>Strands - Word Search Game</title>
+        <meta name="description" content="Play Strands, a word search game" />
+      </Head> */}
+
+      <header className="bg-blue-600 text-white p-4">
+        <div className="container mx-auto">
+          <div className="flex justify-between items-center mb-2">
+            <h1 className="text-2xl font-bold">Strands</h1>
+            <div className="flex space-x-4">
+              <button 
+                onClick={() => setShowHelp(!showHelp)}
+                className="px-3 py-1 bg-blue-700 rounded hover:bg-blue-800"
+              >
+                {showHelp ? 'Hide Help' : 'Help'}
+              </button>
+              <button 
+                onClick={resetGame}
+                className="px-3 py-1 bg-blue-700 rounded hover:bg-blue-800"
+              >
+                Reset Puzzle
+              </button>
+            </div>
+          </div>
+          <div className="text-sm">
+            <p className="font-medium">{puzzle.theme}</p>
+            <p>Puzzle #{puzzle.id}</p>
+          </div>
+        </div>
+      </header>
 
       <main className="container mx-auto p-4">
-        <h1 className="text-3xl font-bold text-center my-6">Strands</h1>
-        
-        <div className="flex justify-between items-center mb-4">
-          <button 
-            onClick={() => setShowHelp(true)}
-            className="text-blue-600 hover:underline"
-          >
-            How to play
-          </button>
-          <div className="text-lg font-medium">{STRANDS_PUZZLE.theme}</div>
-        </div>
-
-        {message && (
-          <div className={`text-center p-2 mb-4 rounded ${
-            message.includes('Not a theme word') ? 'bg-red-100 text-red-800' : 'bg-blue-100 text-blue-800'
-          }`}>
-            {message}
-          </div>
-        )}
-
         <div className="flex flex-col md:flex-row gap-8">
           {/* Game Board */}
           <div className="flex-1 flex flex-col items-center">
@@ -274,6 +273,7 @@ const StrandsGame = () => {
           {/* Found Words */}
           <div className="md:w-64">
             <h2 className="text-xl font-bold mb-4">Theme Words</h2>
+            {puzzle.theme}
             <ul className="space-y-2">
               {foundWords.map((word, index) => (
                 <li 
