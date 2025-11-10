@@ -29,6 +29,7 @@ const StrandsGame = ({ initialPuzzle }: StrandsGameProps) => {
   const [showHelp, setShowHelp] = useState<boolean>(false);
   const [message, setMessage] = useState<string>('');
   const [hintCount, setHintCount] = useState<number>(0);
+  const [showSuccess, setShowSuccess] = useState<boolean>(false);
 
   // Initialize the grid
   useEffect(() => {
@@ -122,6 +123,7 @@ const StrandsGame = ({ initialPuzzle }: StrandsGameProps) => {
       // Check if all words are found
       if (newFoundWords.every(w => w.isFound)) {
         setMessage('Puzzle Complete! 🎉');
+        setShowSuccess(true);
       }
     } else {
       setMessage('Not a theme word. Try again!');
@@ -157,10 +159,13 @@ const StrandsGame = ({ initialPuzzle }: StrandsGameProps) => {
   };
 
   const resetGame = () => {
-    initializeGrid();
+    const newPuzzle = getRandomPuzzle();
+    setPuzzle(newPuzzle);
     setSelectedCells([]);
     setMessage('');
     setHintCount(0);
+    setShowSuccess(false);
+    initializeGrid();
   };
 
 
@@ -259,6 +264,25 @@ const StrandsGame = ({ initialPuzzle }: StrandsGameProps) => {
           </div>
         </div>
       </main>
+
+      {/* Success Modal */}
+      {showSuccess && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white p-8 rounded-lg max-w-md w-full mx-4">
+            <div className="text-center">
+              <div className="text-6xl mb-4">🎉</div>
+              <h2 className="text-2xl font-bold text-green-600 mb-2">Puzzle Complete!</h2>
+              <p className="text-gray-700 mb-6">You've found all the theme words!</p>
+              <button
+                onClick={resetGame}
+                className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors w-full"
+              >
+                Play Again
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Help Modal */}
       {showHelp && (
