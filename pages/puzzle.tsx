@@ -70,23 +70,51 @@ const PuzzleGame: React.FC = () => {
   const phaserGameRef = useRef<Phaser.Game | null>(null);
 
   // Game variables with proper typing
-  const gameVars = useRef<GameVars & { hintText?: Phaser.GameObjects.Text }>({
+  const gameVars = useRef<GameVars & { 
+    hintText?: Phaser.GameObjects.Text;
+    levelText?: Phaser.GameObjects.Text;
+    scoreText?: Phaser.GameObjects.Text;
+    score: number;
+  }>({
     grid: [],
     wordSlots: [] as GameSlot[],
     letterTiles: [] as GameTile[],
     draggedTile: null as GameTile | null,
     currentWords: [],
     currentLevel: 0,
-    gridSize: { width: 10, height: 10 },
-    cellSize: 40,
-    gridOffset: { x: 100, y: 100 },
-    hintText: undefined
+    gridSize: { width: 8, height: 8 }, // Reduced grid size to fit better
+    cellSize: 50, // Slightly smaller cells to fit the grid
+    gridOffset: { x: 50, y: 100 }, // Adjusted offset
+    hintText: undefined,
+    levelText: undefined,
+    scoreText: undefined,
+    score: 0
   });
+  
+  // Color scheme
+  const colors = {
+    background: 0xf8f9fa,
+    gridLine: 0xdee2e6,
+    slotEmpty: 0xffffff,
+    slotFilled: 0xe9ecef,
+    tile: 0x4dabf7,
+    tileHover: 0x339af0,
+    text: 0x212529,
+    success: 0x40c057,
+    error: 0xff8787,
+    accent: 0x5c7cfa
+  };
 
   // Helper functions
   const onTileDragStart = (tile: GameTile) => {
     if (gameVars.current) {
       gameVars.current.draggedTile = tile;
+      // Add hover effect
+      tile.setScale(1.1);
+      tile.setTint(colors.tileHover);
+      
+      // Bring to top
+      tile.setDepth(10);
     }
   };
 
@@ -94,6 +122,8 @@ const PuzzleGame: React.FC = () => {
     if (!gameVars.current?.draggedTile) return;
     
     const tile = gameVars.current.draggedTile;
+    tile.setScale(1); // Reset scale
+    
     const tileBounds = tile.getBounds();
     let slotFilled = false;
     
@@ -124,10 +154,18 @@ const PuzzleGame: React.FC = () => {
       const expectedLetter = gameVars.current.grid[gridY][gridX];
       
       if (tile.text === expectedLetter) {
-        // Place tile in slot
-        tile.x = closestSlot.x;
-        tile.y = closestSlot.y;
-        tile.setVisible(true);
+        // Animate tile to slot
+        scene.tweens.add({
+          targets: tile,
+          x: closestSlot.x,
+          y: closestSlot.y,
+          scale: 1,
+          duration: 200,
+          ease: 'Back.easeOut',
+          onComplete: () => {
+            tile.clearTint();
+          }
+        });
         
         // If there was already a tile in this slot, return it to the pool
         if (closestSlot.getData('hasTile')) {
@@ -138,8 +176,14 @@ const PuzzleGame: React.FC = () => {
           
           if (existingTile) {
             existingTile.setVisible(true);
-            existingTile.x = existingTile.getData('originalX');
-            existingTile.y = existingTile.getData('originalY');
+            scene.tweens.add({
+              targets: existingTile,
+              x: existingTile.getData('originalX'),
+              y: existingTile.getData('originalY'),
+              scale: 1,
+              duration: 200,
+              ease: 'Back.easeOut'
+            });
           }
         }
         
@@ -147,15 +191,73 @@ const PuzzleGame: React.FC = () => {
         closestSlot.setData('tileLetter', tile.text);
         slotFilled = true;
         
+        // Add success effect
+        closestSlot.fillColor = colors.success;
+        scene.tweens.add({
+          targets: closestSlot,
+          scale: 1.1,
+          duration: 100,
+          yoyo: true,
+          ease: 'Sine.easeInOut',
+          onComplete: () => {
+            closestSlot.fillColor = colors.slotFilled;
+          }
+        });
+        
+        // Update score
+        gameVars.current.score += 10;
+        if (gameVars.current.scoreText) {
+          gameVars.current.scoreText.setText(`Score: ${gameVars.current.score}`);
+        }
+        
         // Check if all words are complete
         checkAllWordsComplete(scene);
+      } else {
+        // Show error effect
+        scene.tweens.add({
+          targets: tile,
+          x: tile.getData('originalX'),
+          y: tile.getData('originalY'),
+          scale: 1,
+          ease: 'Elastic.easeOut',
+          duration: 500
+        });
+        
+        // Flash red to indicate error
+        scene.tweens.addCounter({
+          from: 0,
+          to: 1,
+          duration: 200,
+          onUpdate: (tween) => {
+            const value = tween.getValue();
+            const color = Phaser.Display.Color.Interpolate.ColorWithColor(
+              Phaser.Display.Color.ValueToColor(colors.error),
+              Phaser.Display.Color.ValueToColor(0xffffff),
+              1,
+              value
+            );
+            tile.setTint(Phaser.Display.Color.GetColor(color.r, color.g, color.b));
+          },
+          onComplete: () => {
+            tile.clearTint();
+          }
+        });
       }
     }
     
     // Return tile to original position if not placed in a valid slot
     if (!slotFilled) {
-      tile.x = tile.getData('originalX');
-      tile.y = tile.getData('originalY');
+      scene.tweens.add({
+        targets: tile,
+        x: tile.getData('originalX'),
+        y: tile.getData('originalY'),
+        scale: 1,
+        duration: 300,
+        ease: 'Back.easeOut',
+        onComplete: () => {
+          tile.clearTint();
+        }
+      });
     }
     
     gameVars.current.draggedTile = null;
@@ -296,12 +398,62 @@ const PuzzleGame: React.FC = () => {
   const startLevel = (scene: Phaser.Scene) => {
     if (!gameVars.current) return;
     
-    // Clear previous level
-    gameVars.current.wordSlots.forEach(slot => slot.destroy());
-    gameVars.current.letterTiles.forEach(tile => tile.destroy());
+    // Clear previous level with fade out
+    gameVars.current.wordSlots.forEach(slot => {
+      scene.tweens.add({
+        targets: slot,
+        alpha: 0,
+        duration: 200,
+        onComplete: () => slot.destroy()
+      });
+    });
+    
+    gameVars.current.letterTiles.forEach(tile => {
+      scene.tweens.add({
+        targets: tile,
+        alpha: 0,
+        duration: 200,
+        onComplete: () => tile.destroy()
+      });
+    });
+    
     gameVars.current.wordSlots = [];
     gameVars.current.letterTiles = [];
     gameVars.current.draggedTile = null;
+    
+    // Add level text
+    if (gameVars.current.levelText) {
+      gameVars.current.levelText.destroy();
+    }
+    
+    gameVars.current.levelText = scene.add.text(
+      20, 20, 
+      `Level: ${gameVars.current.currentLevel + 1}`, 
+      {
+        fontSize: '24px',
+        fontFamily: 'Arial',
+        color: `#${colors.text.toString(16).padStart(6, '0')}`,
+        backgroundColor: `#${colors.accent.toString(16).padStart(6, '0')}40`,
+        padding: { x: 10, y: 5 },
+        borderRadius: 5
+      }
+    ).setOrigin(0, 0);
+    
+    // Add score text
+    if (!gameVars.current.scoreText) {
+      gameVars.current.scoreText = scene.add.text(
+        20, 60,
+        `Score: ${gameVars.current.score}`,
+        {
+          fontSize: '20px',
+          fontFamily: 'Arial',
+          color: `#${colors.text.toString(16).padStart(6, '0')}`,
+          backgroundColor: `#${colors.accent.toString(16).padStart(6, '0')}40`,
+          padding: { x: 10, y: 5 },
+          borderRadius: 5
+        }
+      ).setOrigin(0, 0);
+    }
 
     // Get current level words
     const difficulty = gameVars.current.currentLevel < 3 ? 'easy' : 
@@ -311,6 +463,9 @@ const PuzzleGame: React.FC = () => {
     
     // Initialize grid with words
     gameVars.current.grid = initGrid(currentWords);
+    
+    // Log the grid for debugging
+    console.log('Grid:', gameVars.current.grid);
     
     // Clear previous hint if exists
     if (gameVars.current.hintText) {
@@ -335,14 +490,53 @@ const PuzzleGame: React.FC = () => {
       }
     );
 
-    // Create grid slots
+    // Create grid background
     const { cellSize, gridOffset, gridSize } = gameVars.current;
     
-    // Draw grid and create slots
+    // Calculate grid dimensions
+    const gridWidth = gridSize.width * cellSize;
+    const gridHeight = gridSize.height * cellSize;
+    
+    // Center the grid horizontally
+    const centeredX = (1000 - gridWidth) / 2;
+    gameVars.current.gridOffset.x = centeredX;
+    
+    // Draw grid background
+    const gridBg = scene.add.rectangle(
+      centeredX + gridWidth / 2,
+      gridOffset.y + gridHeight / 2,
+      gridWidth,
+      gridHeight,
+      colors.background,
+      0.5
+    );
+    
+    // Draw grid lines
+    for (let i = 0; i <= gridSize.width; i++) {
+      scene.add.line(
+        centeredX + i * cellSize,
+        gridOffset.y,
+        0, 0,
+        0, gridHeight,
+        colors.gridLine
+      ).setOrigin(0, 0);
+    }
+    
+    for (let i = 0; i <= gridSize.height; i++) {
+      scene.add.line(
+        centeredX,
+        gridOffset.y + i * cellSize,
+        0, 0,
+        gridWidth, 0,
+        colors.gridLine
+      ).setOrigin(0, 0);
+    }
+    
+    // Create slots
     for (let y = 0; y < gridSize.height; y++) {
       for (let x = 0; x < gridSize.width; x++) {
         // Skip empty cells
-        if (!gameVars.current.grid[y][x]) continue;
+        if (!gameVars.current.grid[y] || !gameVars.current.grid[y][x]) continue;
         
         const slotX = gridOffset.x + x * cellSize + cellSize / 2;
         const slotY = gridOffset.y + y * cellSize + cellSize / 2;
@@ -350,14 +544,34 @@ const PuzzleGame: React.FC = () => {
         const slot = scene.add.rectangle(
           slotX,
           slotY,
-          cellSize - 4,
-          cellSize - 4,
-          0xffffff,
+          cellSize - 6,
+          cellSize - 6,
+          colors.slotEmpty,
           1
         )
-          .setStrokeStyle(1, 0xcccccc)
-          .setInteractive()
-          .on('pointerdown', () => onSlotClick(x, y));
+          .setStrokeStyle(2, colors.gridLine)
+          .setInteractive(
+            new Phaser.Geom.Rectangle(
+              -cellSize/2 + 3, 
+              -cellSize/2 + 3, 
+              cellSize - 6, 
+              cellSize - 6
+            ),
+            Phaser.Geom.Rectangle.Contains
+          )
+          .on('pointerdown', () => onSlotClick(x, y))
+          .on('pointerover', () => {
+            if (gameVars.current.draggedTile) {
+              slot.fillColor = colors.tileHover;
+            }
+          })
+          .on('pointerout', () => {
+            if (!slot.getData('hasTile')) {
+              slot.fillColor = colors.slotEmpty;
+            } else {
+              slot.fillColor = colors.slotFilled;
+            }
+          });
         
         // Store grid position in slot data
         slot.setData('gridX', x);
@@ -365,15 +579,21 @@ const PuzzleGame: React.FC = () => {
         slot.setData('hasTile', false);
         slot.setData('tileLetter', null);
         
-        gameVars.current.wordSlots.push(slot);
+        // Add letter indicator (for debugging)
+        if (process.env.NODE_ENV === 'development') {
+          scene.add.text(
+            slotX - cellSize/2 + 2, 
+            slotY - cellSize/2 + 2, 
+            gameVars.current.grid[y][x] || '', 
+            { 
+              fontSize: '10px', 
+              color: '#aaa',
+              fontStyle: 'italic'
+            }
+          ).setOrigin(0, 0);
+        }
         
-        // Add grid coordinates (for debugging)
-        scene.add.text(
-          slotX - cellSize/2 + 2, 
-          slotY - cellSize/2 + 2, 
-          `${x},${y}`, 
-          { fontSize: '8px', color: '#ccc' }
-        );
+        gameVars.current.wordSlots.push(slot);
       }
     }
 
@@ -382,36 +602,117 @@ const PuzzleGame: React.FC = () => {
     const uniqueLetters = [...new Set(allLetters)];
     const letters = shuffleArray(uniqueLetters);
     
-    // Create letter tiles
-    const tilesStartX = 100;
-    const tilesStartY = gridOffset.y + gridSize.height * cellSize + 30;
+    // Create letter tiles container
+    const tilesContainer = scene.add.container(0, 0);
+    
+    // Create background for the tiles area
+    const tilesBg = scene.add.rectangle(
+      gridOffset.x + (gridSize.width * cellSize) / 2,
+      gridOffset.y + gridSize.height * cellSize + 30 + (cellSize * 1.5) / 2,
+      gridSize.width * cellSize,
+      cellSize * 1.5,
+      colors.background,
+      0.8
+    );
+    
+    // Add border and make it interactive
+    tilesBg.setStrokeStyle(1, colors.gridLine);
+    tilesBg.setInteractive();
+    tilesContainer.add(tilesBg);
+    
+    // Add drop shadow using graphics
+    const shadow = scene.add.graphics();
+    shadow.fillStyle(0x000000, 0.1);
+    shadow.fillRoundedRect(
+      gridOffset.x + 2,
+      gridOffset.y + gridSize.height * cellSize + 32,
+      gridSize.width * cellSize,
+      cellSize * 1.5,
+      4
+    );
+    shadow.setDepth(-1);
+    tilesContainer.add(shadow);
+    
+    // Position tiles
+    const tilesStartX = gridOffset.x + (gridSize.width * cellSize - (letters.length * (cellSize + 10) - 10)) / 2 + cellSize/2;
+    const tilesStartY = gridOffset.y + gridSize.height * cellSize + 30 + cellSize/2;
+    
+    // Ensure the container is at the correct position
+    tilesContainer.setDepth(10);
+    
+    // Add title for letter bank
+    scene.add.text(
+      gridOffset.x,
+      tilesStartY - cellSize/2 - 20,
+      'Drag letters to the grid:',
+      {
+        fontSize: '16px',
+        color: `#${colors.text.toString(16).padStart(6, '0')}`,
+        fontFamily: 'Arial'
+      }
+    ).setOrigin(0, 0.5);
     
     letters.forEach((letter, index) => {
       const tile = scene.add.text(
         tilesStartX + (index * (cellSize + 10)),
         tilesStartY,
-        letter,
+        letter.toUpperCase(),
         {
-          fontSize: '20px',
-          color: '#333',
+          fontSize: `${Math.floor(cellSize * 0.6)}px`,
+          color: `#${colors.text.toString(16).padStart(6, '0')}`,
           fontFamily: 'Arial',
-          backgroundColor: '#aaccff',
-          padding: { x: 10, y: 8 },
+          backgroundColor: `#${colors.tile.toString(16).padStart(6, '0')}`,
+          padding: { x: cellSize * 0.3, y: cellSize * 0.2 },
+          align: 'center',
+          fixedWidth: cellSize,
+          fixedHeight: cellSize
         }
       )
         .setOrigin(0.5)
-        .setInteractive()
+        .setInteractive(
+          new Phaser.Geom.Rectangle(
+            -cellSize/2, 
+            -cellSize/2, 
+            cellSize, 
+            cellSize
+          ),
+          Phaser.Geom.Rectangle.Contains
+        )
         .setData('originalX', tilesStartX + (index * (cellSize + 10)))
         .setData('originalY', tilesStartY)
         .on('pointerdown', () => onTileDragStart(tile))
         .on('pointerup', () => onTileDragEnd(scene))
         .on('pointerout', () => onTileDragEnd(scene))
+        .on('pointerover', () => {
+          if (!gameVars.current.draggedTile) {
+            tile.setTint(colors.tileHover);
+          }
+        })
+        .on('pointerout', () => {
+          if (gameVars.current.draggedTile !== tile) {
+            tile.clearTint();
+          }
+        })
         .on('pointermove', (pointer: Phaser.Input.Pointer) => {
           if (pointer.isDown && gameVars.current?.draggedTile === tile) {
             tile.x = pointer.x;
             tile.y = pointer.y;
           }
         });
+      
+      // Add shadow and border
+      tile.setStroke(`#${colors.text.toString(16).padStart(6, '0')}`, 1);
+      tile.setShadow(0, 2, 'rgba(0,0,0,0.2)', 2, true, true);
+      
+      // Add hover effect
+      scene.tweens.add({
+        targets: tile,
+        scale: 1.05,
+        duration: 100,
+        yoyo: true,
+        ease: 'Sine.easeInOut',
+        paused: true
+      });
 
       gameVars.current.letterTiles.push(tile);
     });
@@ -531,8 +832,8 @@ const PuzzleGame: React.FC = () => {
         
         const config: Phaser.Types.Core.GameConfig = {
           type: PhaserModule.AUTO,
-          width: 800,
-          height: 600,
+          width: 1000,
+          height: 1000, // Increased height to accommodate the grid and controls
           parent: currentGameContainer,
           scene: {
             preload: function(this: Phaser.Scene) {
@@ -582,20 +883,46 @@ const PuzzleGame: React.FC = () => {
   }, []); // Empty dependency array means this effect runs once on mount
 
   return (
-    <div className="min-h-screen bg-gray-100 p-4">
-      <div className="max-w-4xl mx-auto">
-        <h1 className="text-3xl font-bold text-center mb-6">Word Fill Puzzle</h1>
-        <div ref={gameContainer} className="w-full h-[600px] bg-white rounded-lg shadow-lg">
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-50 p-4 md:p-8">
+      <div className="max-w-6xl mx-auto">
+        <h1 className="text-4xl font-bold text-center mb-2 text-indigo-800">Word Fill Puzzle</h1>
+        <p className="text-center text-indigo-600 mb-6">
+          Drag and drop letters to complete the crossword
+        </p>
+        
+        <div 
+          ref={gameContainer} 
+          className="w-full bg-white rounded-xl shadow-xl overflow-hidden"
+          style={{
+            height: 'calc(100vh - 180px)',
+            minHeight: '800px',
+            maxHeight: '1000px',
+            background: 'linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%)',
+            margin: '0 auto',
+            maxWidth: '1200px'
+          }}
+        >
           {!gameInitialized && (
-            <div className="w-full h-full flex items-center justify-center">
-              <p className="text-gray-600">Loading game...</p>
+            <div className="w-full h-full flex flex-col items-center justify-center bg-white/80 backdrop-blur-sm">
+              <div className="animate-spin rounded-full h-16 w-16 border-t-2 border-b-2 border-indigo-500 mb-4"></div>
+              <p className="text-gray-600 text-lg">Loading game...</p>
+              <p className="text-gray-500 text-sm mt-2">This may take a moment</p>
             </div>
           )}
         </div>
+        
         <div className="mt-6 text-center">
-          <p className="text-gray-600 mb-4">
-            Drag and drop the letters to fill in the blanks and complete the word.
-          </p>
+          <div className="inline-flex items-center space-x-4 bg-white/80 backdrop-blur-sm px-6 py-3 rounded-full shadow-sm">
+            <div className="flex items-center space-x-2">
+              <span className="w-3 h-3 rounded-full bg-green-400"></span>
+              <span className="text-sm text-gray-600">Drag letters to the grid</span>
+            </div>
+            <div className="h-6 w-px bg-gray-200"></div>
+            <div className="flex items-center space-x-2">
+              <span className="w-3 h-3 rounded-full bg-blue-400"></span>
+              <span className="text-sm text-gray-600">Complete all words to advance</span>
+            </div>
+          </div>
         </div>
       </div>
     </div>
