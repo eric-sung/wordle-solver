@@ -106,161 +106,143 @@ const PuzzleGame: React.FC = () => {
   };
 
   // Helper functions
-  const onTileDragStart = (tile: GameTile) => {
+  const onTileDragStart = (tile: Phaser.GameObjects.Container, scene: Phaser.Scene) => {
     if (gameVars.current) {
-      gameVars.current.draggedTile = tile;
-      // Add hover effect
-      tile.setScale(1.1);
-      tile.setTint(colors.tileHover);
+      gameVars.current.draggedTile = tile as unknown as GameTile;
+      
+      // Add hover effect with tween
+      scene.tweens.add({
+        targets: tile,
+        scaleX: 1.1,
+        scaleY: 1.1,
+        duration: 100,
+        ease: 'Power1'
+      });
       
       // Bring to top
-      tile.setDepth(10);
+      tile.setDepth(1001);
     }
   };
 
   const onTileDragEnd = (scene: Phaser.Scene) => {
-    if (!gameVars.current?.draggedTile) return;
+    const { draggedTile } = gameVars.current;
     
-    const tile = gameVars.current.draggedTile;
-    tile.setScale(1); // Reset scale
-    
-    const tileBounds = tile.getBounds();
-    let slotFilled = false;
-    
-    // Find the closest slot to the dropped position
-    let closestSlot: GameSlot | null = null;
-    let minDistance = Infinity;
-    
-    gameVars.current.wordSlots.forEach(slot => {
-      if (slot.getData('hasTile')) return;
+    if (draggedTile) {
+      const tile = draggedTile as unknown as Phaser.GameObjects.Container;
       
-      const slotBounds = slot.getBounds();
-      if (Phaser.Geom.Rectangle.Overlaps(tileBounds, slotBounds)) {
-        const dx = tile.x - slot.x;
-        const dy = tile.y - slot.y;
-        const distance = Math.sqrt(dx * dx + dy * dy);
+      // Reset appearance with tween
+      scene.tweens.add({
+        targets: tile,
+        scaleX: 1,
+        scaleY: 1,
+        duration: 100,
+        ease: 'Power1'
+      });
+      
+      // Find the closest slot
+      const closestSlot = findClosestSlot(draggedTile);
+      
+      if (closestSlot) {
+        // Snap to slot if close enough
+        const distance = Phaser.Math.Distance.Between(
+          tile.x, 
+          tile.y, 
+          closestSlot.x, 
+          closestSlot.y
+        );
         
-        if (distance < minDistance) {
-          minDistance = distance;
-          closestSlot = slot;
+        if (distance < 40) { // Snap threshold
+          snapToSlot(tile, closestSlot, scene);
+        } else {
+          returnToOriginalPosition(tile, scene);
         }
+      } else {
+        returnToOriginalPosition(tile, scene);
       }
-    });
-    
-    if (closestSlot) {
-      // Check if the letter matches the grid
-      const gridX = closestSlot.getData('gridX');
-      const gridY = closestSlot.getData('gridY');
-      const expectedLetter = gameVars.current.grid[gridY][gridX];
       
-      if (tile.text === expectedLetter) {
-        // Animate tile to slot
-        scene.tweens.add({
-          targets: tile,
-          x: closestSlot.x,
-          y: closestSlot.y,
-          scale: 1,
-          duration: 200,
-          ease: 'Back.easeOut',
-          onComplete: () => {
-            tile.clearTint();
-          }
-        });
+      gameVars.current.draggedTile = null;
+    }
+  };
+
+  const findClosestSlot = (tile: Phaser.GameObjects.Container | GameTile): GameSlot | null => {
+    let closestSlot: GameSlot | null = null;
+    let minDistance = Number.MAX_SAFE_INTEGER;
+    
+    for (const slot of gameVars.current.wordSlots) {
+      const distance = Phaser.Math.Distance.Between(
+        tile.x,
+        tile.y,
+        slot.x,
+        slot.y
+      );
+      
+      if (distance < minDistance) {
+        minDistance = distance;
+        closestSlot = slot;
+      }
+    }
+    
+    return closestSlot;
+  };
+
+  const snapToSlot = (tile: Phaser.GameObjects.Container, slot: GameSlot, scene: Phaser.Scene) => {
+    scene.tweens.add({
+      targets: tile,
+      x: slot.x,
+      y: slot.y,
+      duration: 150,
+      ease: 'Back.easeOut',
+      onComplete: () => {
+        // Check if the letter matches the slot
+        const slotLetter = slot.getData('letter');
+        const tileText = tile.getAt(1) as Phaser.GameObjects.Text;
+        const tileLetter = tileText.text;
         
-        // If there was already a tile in this slot, return it to the pool
-        if (closestSlot.getData('hasTile')) {
-          const existingLetter = closestSlot.getData('tileLetter');
-          const existingTile = gameVars.current.letterTiles.find(
-            t => t.text === existingLetter && !t.visible
-          );
+        if (slotLetter === tileLetter) {
+          // Correct placement
+          slot.setFillStyle(colors.success, 0.3);
           
-          if (existingTile) {
-            existingTile.setVisible(true);
-            scene.tweens.add({
-              targets: existingTile,
-              x: existingTile.getData('originalX'),
-              y: existingTile.getData('originalY'),
-              scale: 1,
-              duration: 200,
-              ease: 'Back.easeOut'
+          // Play success sound if available
+          if (gameVars.current.sounds?.success) {
+            gameVars.current.sounds.success.play();
+          }
+          
+          // Check if level is complete
+          checkLevelComplete();
+        } else {
+          // Incorrect placement
+          slot.setFillStyle(colors.error, 0.3);
+          
+          // Play error sound if available
+          if (gameVars.current.sounds?.error) {
+            gameVars.current.sounds.error.play();
+          }
+          
+          // Return to original position after delay
+          if (scene && scene.time) {
+            scene.time.delayedCall(500, () => {
+              returnToOriginalPosition(tile, scene);
             });
           }
         }
-        
-        closestSlot.setData('hasTile', true);
-        closestSlot.setData('tileLetter', tile.text);
-        slotFilled = true;
-        
-        // Add success effect
-        closestSlot.fillColor = colors.success;
-        scene.tweens.add({
-          targets: closestSlot,
-          scale: 1.1,
-          duration: 100,
-          yoyo: true,
-          ease: 'Sine.easeInOut',
-          onComplete: () => {
-            closestSlot.fillColor = colors.slotFilled;
-          }
-        });
-        
-        // Update score
-        gameVars.current.score += 10;
-        if (gameVars.current.scoreText) {
-          gameVars.current.scoreText.setText(`Score: ${gameVars.current.score}`);
-        }
-        
-        // Check if all words are complete
-        checkAllWordsComplete(scene);
-      } else {
-        // Show error effect
-        scene.tweens.add({
-          targets: tile,
-          x: tile.getData('originalX'),
-          y: tile.getData('originalY'),
-          scale: 1,
-          ease: 'Elastic.easeOut',
-          duration: 500
-        });
-        
-        // Flash red to indicate error
-        scene.tweens.addCounter({
-          from: 0,
-          to: 1,
-          duration: 200,
-          onUpdate: (tween) => {
-            const value = tween.getValue();
-            const color = Phaser.Display.Color.Interpolate.ColorWithColor(
-              Phaser.Display.Color.ValueToColor(colors.error),
-              Phaser.Display.Color.ValueToColor(0xffffff),
-              1,
-              value
-            );
-            tile.setTint(Phaser.Display.Color.GetColor(color.r, color.g, color.b));
-          },
-          onComplete: () => {
-            tile.clearTint();
-          }
-        });
       }
-    }
+    });
+  };
+
+  const returnToOriginalPosition = (tile: Phaser.GameObjects.Container, scene: Phaser.Scene) => {
+    const originalX = tile.getData('originalX');
+    const originalY = tile.getData('originalY');
     
-    // Return tile to original position if not placed in a valid slot
-    if (!slotFilled) {
-      scene.tweens.add({
-        targets: tile,
-        x: tile.getData('originalX'),
-        y: tile.getData('originalY'),
-        scale: 1,
-        duration: 300,
-        ease: 'Back.easeOut',
-        onComplete: () => {
-          tile.clearTint();
-        }
-      });
-    }
-    
-    gameVars.current.draggedTile = null;
+    scene.tweens.add({
+      targets: tile,
+      x: originalX,
+      y: originalY,
+      duration: 200,
+      ease: 'Back.easeOut',
+      onComplete: () => {
+        tile.setDepth(0);
+      }
+    });
   };
 
   const onSlotClick = (x: number, y: number) => {
@@ -602,8 +584,12 @@ const PuzzleGame: React.FC = () => {
     const uniqueLetters = [...new Set(allLetters)];
     const letters = shuffleArray(uniqueLetters);
     
-    // Create letter tiles container
-    const tilesContainer = scene.add.container(0, 0);
+    // Position tiles first to calculate positions
+    const tilesStartX = gridOffset.x + (gridSize.width * cellSize - (letters.length * (cellSize + 10) - 10)) / 2 + cellSize/2;
+    const tilesStartY = gridOffset.y + gridSize.height * cellSize + 30 + cellSize/2;
+    
+    // Create letter tiles container with higher depth
+    const tilesContainer = scene.add.container(0, 0).setDepth(1000);
     
     // Create background for the tiles area
     const tilesBg = scene.add.rectangle(
@@ -615,9 +601,8 @@ const PuzzleGame: React.FC = () => {
       0.8
     );
     
-    // Add border and make it interactive
+    // Add border (don't make it interactive to avoid blocking clicks)
     tilesBg.setStrokeStyle(1, colors.gridLine);
-    tilesBg.setInteractive();
     tilesContainer.add(tilesBg);
     
     // Add drop shadow using graphics
@@ -633,13 +618,6 @@ const PuzzleGame: React.FC = () => {
     shadow.setDepth(-1);
     tilesContainer.add(shadow);
     
-    // Position tiles
-    const tilesStartX = gridOffset.x + (gridSize.width * cellSize - (letters.length * (cellSize + 10) - 10)) / 2 + cellSize/2;
-    const tilesStartY = gridOffset.y + gridSize.height * cellSize + 30 + cellSize/2;
-    
-    // Ensure the container is at the correct position
-    tilesContainer.setDepth(10);
-    
     // Add title for letter bank
     scene.add.text(
       gridOffset.x,
@@ -653,67 +631,129 @@ const PuzzleGame: React.FC = () => {
     ).setOrigin(0, 0.5);
     
     letters.forEach((letter, index) => {
-      const tile = scene.add.text(
+      // Create a container for each tile for better interaction handling
+      const tileContainer = scene.add.container(
         tilesStartX + (index * (cellSize + 10)),
-        tilesStartY,
+        tilesStartY
+      ).setDepth(1001);
+      
+      // Create the tile background
+      const tileBg = scene.add.graphics()
+        .fillStyle(parseInt(colors.tile.toString(16).padStart(6, '0'), 16))
+        .fillRoundedRect(
+          -cellSize/2,
+          -cellSize/2,
+          cellSize,
+          cellSize,
+          4
+        )
+        .lineStyle(1, parseInt(colors.text.toString(16).padStart(6, '0'), 16))
+        .strokeRoundedRect(
+          -cellSize/2,
+          -cellSize/2,
+          cellSize,
+          cellSize,
+          4
+        );
+      
+      // Create the letter text
+      const tileText = scene.add.text(
+        0,
+        0,
         letter.toUpperCase(),
         {
           fontSize: `${Math.floor(cellSize * 0.6)}px`,
           color: `#${colors.text.toString(16).padStart(6, '0')}`,
           fontFamily: 'Arial',
-          backgroundColor: `#${colors.tile.toString(16).padStart(6, '0')}`,
-          padding: { x: cellSize * 0.3, y: cellSize * 0.2 },
           align: 'center',
-          fixedWidth: cellSize,
-          fixedHeight: cellSize
         }
-      )
-        .setOrigin(0.5)
-        .setInteractive(
-          new Phaser.Geom.Rectangle(
-            -cellSize/2, 
-            -cellSize/2, 
-            cellSize, 
-            cellSize
-          ),
-          Phaser.Geom.Rectangle.Contains
-        )
-        .setData('originalX', tilesStartX + (index * (cellSize + 10)))
-        .setData('originalY', tilesStartY)
-        .on('pointerdown', () => onTileDragStart(tile))
-        .on('pointerup', () => onTileDragEnd(scene))
-        .on('pointerout', () => onTileDragEnd(scene))
-        .on('pointerover', () => {
-          if (!gameVars.current.draggedTile) {
-            tile.setTint(colors.tileHover);
+      ).setOrigin(0.5);
+      
+      // Add elements to container
+      tileContainer.add([tileBg, tileText]);
+      
+      // Set up interactivity on the container
+      tileContainer.setSize(cellSize, cellSize);
+      tileContainer.setInteractive(
+        new Phaser.Geom.Rectangle(
+          -cellSize/2, 
+          -cellSize/2, 
+          cellSize, 
+          cellSize
+        ),
+        Phaser.Geom.Rectangle.Contains
+      );
+      
+      // Store the tile reference
+      const tile = tileContainer as unknown as GameTile;
+      // Store the original position
+      tileContainer.setData('originalX', tilesStartX + (index * (cellSize + 10)));
+      tileContainer.setData('originalY', tilesStartY);
+      
+      // Store the tile's original scale for hover effect
+      tileContainer.setData('originalScale', 1);
+      
+      // Store the original position for dragging
+      const originalX = tileContainer.x;
+      const originalY = tileContainer.y;
+      let isDragging = false;
+
+      // Set up event handlers
+      tileContainer
+        .setInteractive({ useHandCursor: true })
+        .on('pointerdown', () => {
+          isDragging = true;
+          onTileDragStart(tileContainer, scene);
+          // Bring to front
+          tileContainer.setDepth(1001);
+        })
+        .on('pointerup', () => {
+          if (isDragging) {
+            onTileDragEnd(scene);
+            isDragging = false;
           }
         })
         .on('pointerout', () => {
-          if (gameVars.current.draggedTile !== tile) {
-            tile.clearTint();
+          if (isDragging) {
+            onTileDragEnd(scene);
+            isDragging = false;
           }
         })
         .on('pointermove', (pointer: Phaser.Input.Pointer) => {
-          if (pointer.isDown && gameVars.current?.draggedTile === tile) {
-            tile.x = pointer.x;
-            tile.y = pointer.y;
+          if (isDragging && pointer.isDown) {
+            tileContainer.x = pointer.x;
+            tileContainer.y = pointer.y;
           }
         });
-      
-      // Add shadow and border
-      tile.setStroke(`#${colors.text.toString(16).padStart(6, '0')}`, 1);
-      tile.setShadow(0, 2, 'rgba(0,0,0,0.2)', 2, true, true);
-      
-      // Add hover effect
-      scene.tweens.add({
-        targets: tile,
-        scale: 1.05,
-        duration: 100,
-        yoyo: true,
-        ease: 'Sine.easeInOut',
-        paused: true
+
+      // Hover effects
+      tileContainer.on('pointerover', () => {
+        if (!gameVars.current.draggedTile) {
+          tileContainer.setData('originalScale', tileContainer.scaleX);
+          scene.tweens.add({
+            targets: tileContainer,
+            scaleX: 1.1,
+            scaleY: 1.1,
+            duration: 100,
+            ease: 'Power1'
+          });
+        }
       });
 
+      tileContainer.on('pointerout', () => {
+        if (!gameVars.current.draggedTile || gameVars.current.draggedTile !== tileContainer) {
+          const originalScale = tileContainer.getData('originalScale') || 1;
+          scene.tweens.add({
+            targets: tileContainer,
+            scaleX: originalScale,
+            scaleY: originalScale,
+            duration: 100,
+            ease: 'Power1'
+          });
+        }
+      });
+      
+      // Add to game variables
       gameVars.current.letterTiles.push(tile);
     });
   };
