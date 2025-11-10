@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
 import { getRandomPuzzle } from '../data/strandsPuzzles';
+import { GetServerSideProps } from 'next';
 
 type Cell = {
   letter: string;
@@ -16,8 +17,12 @@ type Word = {
   positions: { row: number; col: number }[];
 };
 
-const StrandsGame = () => {
-  const [puzzle, setPuzzle] = useState(() => getRandomPuzzle());
+interface StrandsGameProps {
+  initialPuzzle: any;
+}
+
+const StrandsGame = ({ initialPuzzle }: StrandsGameProps) => {
+  const [puzzle, setPuzzle] = useState(initialPuzzle);
   const [grid, setGrid] = useState<Cell[][]>([]);
   const [selectedCells, setSelectedCells] = useState<{row: number, col: number}[]>([]);
   const [foundWords, setFoundWords] = useState<Word[]>([]);
@@ -59,21 +64,12 @@ const StrandsGame = () => {
   const handleCellClick = (row: number, col: number) => {
     if (grid[row][col].isFound) return;
 
-    const lastSelected = selectedCells[selectedCells.length - 1];
-    const isAdjacent = !lastSelected || 
-      (Math.abs(row - lastSelected.row) <= 1 && 
-       Math.abs(col - lastSelected.col) <= 1 &&
-       !(row === lastSelected.row && col === lastSelected.col));
-
-    if (!isAdjacent && selectedCells.length > 0) return;
-
     const isAlreadySelected = selectedCells.some(cell => cell.row === row && cell.col === col);
     
     if (isAlreadySelected && selectedCells.length > 1) {
-      // If double clicking the last selected cell, submit the word
+      // If clicking the last selected cell, submit the word
       if (selectedCells[selectedCells.length - 1].row === row && 
-          selectedCells[selectedCells.length - 1].col === col &&
-          selectedCells.length > 1) {
+          selectedCells[selectedCells.length - 1].col === col) {
         checkWord();
       }
       return;
@@ -167,10 +163,6 @@ const StrandsGame = () => {
     setHintCount(0);
   };
 
-  // Initialize with a random puzzle on first load
-  useEffect(() => {
-    setPuzzle(getRandomPuzzle());
-  }, []);
 
   return (
     <div className="min-h-screen bg-gray-100">
@@ -299,6 +291,17 @@ const StrandsGame = () => {
       )}
     </div>
   );
+};
+
+export const getServerSideProps: GetServerSideProps = async () => {
+  // Get a random puzzle on the server side
+  const initialPuzzle = getRandomPuzzle();
+  
+  return {
+    props: {
+      initialPuzzle,
+    },
+  };
 };
 
 export default StrandsGame;
