@@ -59,12 +59,13 @@ const PuzzleGame: React.FC = () => {
   const phaserGameRef = useRef<Phaser.Game | null>(null);
 
   // Game variables with proper typing
-  const gameVars = useRef<GameVars>({
+  const gameVars = useRef<GameVars & { hintText?: Phaser.GameObjects.Text }>({
     wordSlots: [] as GameSlot[],
     letterTiles: [] as GameTile[],
     draggedTile: null as GameTile | null,
     currentWord: '',
-    currentLevel: 0
+    currentLevel: 0,
+    hintText: undefined
   });
 
   // Helper functions
@@ -176,11 +177,18 @@ const PuzzleGame: React.FC = () => {
     const wordData = wordLists[difficulty][gameVars.current.currentLevel % 3];
     gameVars.current.currentWord = wordData.word;
     
-    // Display hint
-    scene.add.text(400, 100, `Hint: ${wordData.hint}`, {
+    // Clear previous hint if exists
+    if (gameVars.current.hintText) {
+      gameVars.current.hintText.destroy();
+    }
+    
+    // Create new hint text
+    gameVars.current.hintText = scene.add.text(400, 100, `Hint: ${wordData.hint}`, {
       fontSize: '18px',
       color: '#555',
-      fontFamily: 'Arial'
+      fontFamily: 'Arial',
+      align: 'center',
+      wordWrap: { width: 700, useAdvancedWrap: true }
     }).setOrigin(0.5);
 
     // Create word slots
@@ -279,6 +287,18 @@ const PuzzleGame: React.FC = () => {
     
     // Cleanup function
     const cleanup = () => {
+      // Clear game objects
+      if (gameVars.current) {
+        gameVars.current.wordSlots = [];
+        gameVars.current.letterTiles = [];
+        gameVars.current.draggedTile = null;
+        if (gameVars.current.hintText) {
+          gameVars.current.hintText.destroy();
+          gameVars.current.hintText = undefined;
+        }
+      }
+      
+      // Clean up Phaser instance
       if (phaserGameRef.current) {
         try {
           phaserGameRef.current.destroy(true);
@@ -287,9 +307,10 @@ const PuzzleGame: React.FC = () => {
         }
         phaserGameRef.current = null;
       }
+      
       if ((window as any).__PHASER_GAME_INSTANCE__) {
         (window as any).__PHASER_GAME_INSTANCE__ = null;
-      }
+      }  
     };
 
     // Clean up any existing game instance
