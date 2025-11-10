@@ -62,30 +62,28 @@ const StrandsGame = ({ initialPuzzle }: StrandsGameProps) => {
   };
 
   const handleCellClick = (row: number, col: number) => {
-    if (grid[row][col].isFound) return;
-
     const isAlreadySelected = selectedCells.some(cell => cell.row === row && cell.col === col);
     
-    if (isAlreadySelected && selectedCells.length > 1) {
-      // If clicking the last selected cell, submit the word
-      if (selectedCells[selectedCells.length - 1].row === row && 
+    if (isAlreadySelected) {
+      // If clicking the last selected cell and we have at least 2 cells selected, submit the word
+      if (selectedCells.length > 1 && 
+          selectedCells[selectedCells.length - 1].row === row && 
           selectedCells[selectedCells.length - 1].col === col) {
         checkWord();
       }
       return;
     }
 
-    if (!isAlreadySelected) {
-      setSelectedCells([...selectedCells, { row, col }]);
-      
-      const newGrid = grid.map((r, rIdx) =>
-        r.map((cell, cIdx) => ({
-          ...cell,
-          isSelected: cell.isSelected || (rIdx === row && cIdx === col)
-        }))
-      );
-      setGrid(newGrid);
-    }
+    // Allow selection of any cell, including found (blue) ones
+    setSelectedCells([...selectedCells, { row, col }]);
+    
+    const newGrid = grid.map((r, rIdx) =>
+      r.map((cell, cIdx) => ({
+        ...cell,
+        isSelected: cell.isSelected || (rIdx === row && cIdx === col)
+      }))
+    );
+    setGrid(newGrid);
   };
 
   const checkWord = useCallback(() => {
@@ -98,6 +96,8 @@ const StrandsGame = ({ initialPuzzle }: StrandsGameProps) => {
     const word = selectedCells
       .map(({ row, col }) => grid[row][col].letter)
       .join('');
+
+    console.log(word);
 
     const matchedWord = foundWords.find(
       w => w.text === word && !w.isFound

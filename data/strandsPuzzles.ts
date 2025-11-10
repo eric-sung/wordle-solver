@@ -185,144 +185,56 @@ export const STRANDS_PUZZLES = [
   }
 ];
 
-// Function to shuffle grid letters and update theme word positions
+// Function to shuffle non-theme letters while keeping theme words intact
 const shuffleGrid = (puzzle: any) => {
   // Create a deep copy of the puzzle
   const newPuzzle = JSON.parse(JSON.stringify(puzzle));
   
-  // Create a map to track theme letters and their positions
-  const themeLetterMap = new Map();
+  // Create a set to track positions that are part of theme words
+  const themePositions = new Set();
   
-  // Store original theme words and their positions
-  const originalThemeWords = [...newPuzzle.themeWords];
-  
-  // First, collect all theme letters and their positions
-  originalThemeWords.forEach((word: any) => {
-    word.positions.forEach((pos: any, i: number) => {
-      const key = `${pos.row},${pos.col}`;
-      themeLetterMap.set(key, {
-        originalChar: newPuzzle.grid[pos.row][pos.col],
-        wordIndex: newPuzzle.themeWords.indexOf(word),
-        charIndex: i
-      });
+  // Mark all theme word positions
+  newPuzzle.themeWords.forEach((word: any) => {
+    word.positions.forEach((pos: any) => {
+      themePositions.add(`${pos.row},${pos.col}`);
     });
   });
   
-  // Create a list of all grid positions
-  const allPositions: { row: number; col: number }[] = [];
+  // Collect all non-theme letters
+  const nonThemeLetters: string[] = [];
   for (let row = 0; row < newPuzzle.grid.length; row++) {
     for (let col = 0; col < newPuzzle.grid[row].length; col++) {
-      allPositions.push({ row, col });
+      if (!themePositions.has(`${row},${col}`)) {
+        nonThemeLetters.push(newPuzzle.grid[row][col]);
+      }
     }
   }
   
-  // Shuffle all positions
-  for (let i = allPositions.length - 1; i > 0; i--) {
+  // Shuffle non-theme letters
+  for (let i = nonThemeLetters.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
-    [allPositions[i], allPositions[j]] = [allPositions[j], allPositions[i]];
+    [nonThemeLetters[i], nonThemeLetters[j]] = [nonThemeLetters[j], nonThemeLetters[i]];
   }
   
-  // Create a new grid with the same dimensions
-  const newGrid = Array(newPuzzle.grid.length)
-    .fill(null)
-    .map(() => Array(newPuzzle.grid[0].length).fill(''));
+  // Create a new grid with theme words in place and shuffled non-theme letters
+  let nonThemeIndex = 0;
+  const newGrid = [];
   
-  // Place theme letters first, keeping their relative order within words
-  const usedPositions = new Set();
-  
-  // Sort theme words by length (longest first) to place them first
-  const sortedThemeWords = [...originalThemeWords].sort((a, b) => b.text.length - a.text.length);
-  
-  // Place theme words one by one
-  sortedThemeWords.forEach(themeWord => {
-    // Find a position for this word
-    const wordLength = themeWord.text.length;
-    let placed = false;
-    
-    // Try to place the word in the first available position
-    for (let i = 0; i < allPositions.length && !placed; i++) {
-      const startPos = allPositions[i];
-      
-      // Try horizontal placement
-      if (startPos.col + wordLength <= newGrid[0].length) {
-        let canPlace = true;
-        for (let j = 0; j < wordLength; j++) {
-          const posKey = `${startPos.row},${startPos.col + j}`;
-          if (usedPositions.has(posKey)) {
-            canPlace = false;
-            break;
-          }
-        }
-        
-        if (canPlace) {
-          // Place the word horizontally
-          const newPositions = [];
-          for (let j = 0; j < wordLength; j++) {
-            const posKey = `${startPos.row},${startPos.col + j}`;
-            usedPositions.add(posKey);
-            newGrid[startPos.row][startPos.col + j] = themeWord.text[j];
-            newPositions.push({ row: startPos.row, col: startPos.col + j });
-          }
-          
-          // Update the theme word's positions
-          const wordIndex = newPuzzle.themeWords.findIndex((w: any) => w.text === themeWord.text);
-          if (wordIndex !== -1) {
-            newPuzzle.themeWords[wordIndex].positions = newPositions;
-          }
-          
-          placed = true;
-        }
-      }
-      
-      // If horizontal placement didn't work, try vertical
-      if (!placed && startPos.row + wordLength <= newGrid.length) {
-        let canPlace = true;
-        for (let j = 0; j < wordLength; j++) {
-          const posKey = `${startPos.row + j},${startPos.col}`;
-          if (usedPositions.has(posKey)) {
-            canPlace = false;
-            break;
-          }
-        }
-        
-        if (canPlace) {
-          // Place the word vertically
-          const newPositions = [];
-          for (let j = 0; j < wordLength; j++) {
-            const posKey = `${startPos.row + j},${startPos.col}`;
-            usedPositions.add(posKey);
-            newGrid[startPos.row + j][startPos.col] = themeWord.text[j];
-            newPositions.push({ row: startPos.row + j, col: startPos.col });
-          }
-          
-          // Update the theme word's positions
-          const wordIndex = newPuzzle.themeWords.findIndex((w: any) => w.text === themeWord.text);
-          if (wordIndex !== -1) {
-            newPuzzle.themeWords[wordIndex].positions = newPositions;
-          }
-          
-          placed = true;
-        }
+  for (let row = 0; row < newPuzzle.grid.length; row++) {
+    const newRow = [];
+    for (let col = 0; col < newPuzzle.grid[row].length; col++) {
+      if (themePositions.has(`${row},${col}`)) {
+        // Keep theme letters in their original positions
+        newRow.push(newPuzzle.grid[row][col]);
+      } else {
+        // Place shuffled non-theme letters
+        newRow.push(nonThemeLetters[nonThemeIndex++]);
       }
     }
-  });
-  
-  // Fill in remaining positions with random letters
-  const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-  for (let row = 0; row < newGrid.length; row++) {
-    for (let col = 0; col < newGrid[row].length; col++) {
-      if (!newGrid[row][col]) {
-        // Use a random letter that's not already in the grid
-        let randomLetter;
-        do {
-          randomLetter = letters[Math.floor(Math.random() * letters.length)];
-        } while (newGrid.flat().includes(randomLetter));
-        
-        newGrid[row][col] = randomLetter;
-      }
-    }
+    newGrid.push(newRow);
   }
   
+  // Update the puzzle with the new grid
   newPuzzle.grid = newGrid;
   return newPuzzle;
 };
