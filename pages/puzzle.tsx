@@ -31,9 +31,16 @@ type GameSlot = Phaser.GameObjects.Rectangle & {
   setOrigin: (x: number, y?: number) => GameSlot;
 };
 
+interface WordPosition {
+  x: number;
+  y: number;
+  direction: 'horizontal' | 'vertical';
+}
+
 interface WordData {
   word: string;
   hint: string;
+  position: WordPosition;
 }
 
 interface WordLists {
@@ -43,11 +50,15 @@ interface WordLists {
 }
 
 interface GameVars {
+  grid: (string | null)[][];
   wordSlots: GameSlot[];
   letterTiles: GameTile[];
   draggedTile: GameTile | null;
-  currentWord: string;
+  currentWords: WordData[];
   currentLevel: number;
+  gridSize: { width: number; height: number };
+  cellSize: number;
+  gridOffset: { x: number; y: number };
 }
 
 // Game configuration will be created after Phaser is loaded
@@ -60,11 +71,15 @@ const PuzzleGame: React.FC = () => {
 
   // Game variables with proper typing
   const gameVars = useRef<GameVars & { hintText?: Phaser.GameObjects.Text }>({
+    grid: [],
     wordSlots: [] as GameSlot[],
     letterTiles: [] as GameTile[],
     draggedTile: null as GameTile | null,
-    currentWord: '',
+    currentWords: [],
     currentLevel: 0,
+    gridSize: { width: 10, height: 10 },
+    cellSize: 40,
+    gridOffset: { x: 100, y: 100 },
     hintText: undefined
   });
 
@@ -81,46 +96,91 @@ const PuzzleGame: React.FC = () => {
     const tile = gameVars.current.draggedTile;
     const tileBounds = tile.getBounds();
     let slotFilled = false;
-
-    gameVars.current.wordSlots.forEach((slot, index) => {
+    
+    // Find the closest slot to the dropped position
+    let closestSlot: GameSlot | null = null;
+    let minDistance = Infinity;
+    
+    gameVars.current.wordSlots.forEach(slot => {
       if (slot.getData('hasTile')) return;
       
       const slotBounds = slot.getBounds();
       if (Phaser.Geom.Rectangle.Overlaps(tileBounds, slotBounds)) {
-        // Place tile in slot
-        tile.x = slot.x;
-        tile.y = slot.y;
-        slot.setData('hasTile', true);
-        slot.setData('tileLetter', tile.text);
-        gameVars.current.draggedTile = null;
-        slotFilled = true;
+        const dx = tile.x - slot.x;
+        const dy = tile.y - slot.y;
+        const distance = Math.sqrt(dx * dx + dy * dy);
         
-        // Check if word is complete
-        checkWordComplete(scene);
+        if (distance < minDistance) {
+          minDistance = distance;
+          closestSlot = slot;
+        }
       }
     });
-
-    // Return tile to original position if not placed in a slot
-    if (!slotFilled && gameVars.current.draggedTile) {
-      const tileIndex = gameVars.current.letterTiles.indexOf(tile);
-      const tilesStartX = 400 - ((gameVars.current.letterTiles.length * 60) / 2);
-      tile.x = tilesStartX + (tileIndex * 60);
-      tile.y = 300;
-      gameVars.current.draggedTile = null;
+    
+    if (closestSlot) {
+      // Check if the letter matches the grid
+      const gridX = closestSlot.getData('gridX');
+      const gridY = closestSlot.getData('gridY');
+      const expectedLetter = gameVars.current.grid[gridY][gridX];
+      
+      if (tile.text === expectedLetter) {
+        // Place tile in slot
+        tile.x = closestSlot.x;
+        tile.y = closestSlot.y;
+        tile.setVisible(true);
+        
+        // If there was already a tile in this slot, return it to the pool
+        if (closestSlot.getData('hasTile')) {
+          const existingLetter = closestSlot.getData('tileLetter');
+          const existingTile = gameVars.current.letterTiles.find(
+            t => t.text === existingLetter && !t.visible
+          );
+          
+          if (existingTile) {
+            existingTile.setVisible(true);
+            existingTile.x = existingTile.getData('originalX');
+            existingTile.y = existingTile.getData('originalY');
+          }
+        }
+        
+        closestSlot.setData('hasTile', true);
+        closestSlot.setData('tileLetter', tile.text);
+        slotFilled = true;
+        
+        // Check if all words are complete
+        checkAllWordsComplete(scene);
+      }
     }
+    
+    // Return tile to original position if not placed in a valid slot
+    if (!slotFilled) {
+      tile.x = tile.getData('originalX');
+      tile.y = tile.getData('originalY');
+    }
+    
+    gameVars.current.draggedTile = null;
   };
 
-  const onSlotClick = (slotIndex: number) => {
+  const onSlotClick = (x: number, y: number) => {
     if (!gameVars.current) return;
     
-    const slot = gameVars.current.wordSlots[slotIndex];
+    const slot = gameVars.current.wordSlots.find(s => 
+      s.getData('gridX') === x && s.getData('gridY') === y
+    );
+    
     if (!slot || !slot.getData('hasTile')) return;
     
     const tileLetter = slot.getData('tileLetter');
-    const tile = gameVars.current.letterTiles.find((t: GameTile) => t.text === tileLetter && !t.visible);
+    const tile = gameVars.current.letterTiles.find((t: GameTile) => 
+      t.text === tileLetter && !t.visible
+    );
     
     if (tile) {
+      // Return tile to its original position
       tile.setVisible(true);
+      tile.x = tile.getData('originalX');
+      tile.y = tile.getData('originalY');
+      
       slot.setData('hasTile', false);
       slot.setData('tileLetter', null);
     }
@@ -160,6 +220,78 @@ const PuzzleGame: React.FC = () => {
     }
   };
 
+  // Initialize the game grid
+  const initGrid = (words: WordData[]) => {
+    if (!gameVars.current) return [];
+    
+    const { width, height } = gameVars.current.gridSize;
+    const grid: (string | null)[][] = Array(height).fill(null).map(() => Array(width).fill(null));
+    
+    // Place words on the grid
+    words.forEach(wordData => {
+      const { word, position } = wordData;
+      const { x, y, direction } = position;
+      
+      for (let i = 0; i < word.length; i++) {
+        const char = word[i];
+        const row = direction === 'horizontal' ? y : y + i;
+        const col = direction === 'horizontal' ? x + i : x;
+        
+        if (row >= 0 && row < height && col >= 0 && col < width) {
+          // If the cell is empty or has the same letter, place the letter
+          if (!grid[row][col] || grid[row][col] === char) {
+            grid[row][col] = char;
+          }
+        }
+      }
+    });
+    
+    return grid;
+  };
+
+  // Check if all words are correctly placed
+  const checkAllWordsComplete = (scene: Phaser.Scene) => {
+    if (!gameVars.current) return;
+    
+    const allCorrect = gameVars.current.wordSlots.every(slot => {
+      const hasTile = slot.getData('hasTile');
+      const tileLetter = slot.getData('tileLetter');
+      const gridX = slot.getData('gridX');
+      const gridY = slot.getData('gridY');
+      
+      if (!hasTile || !tileLetter || gridX === undefined || gridY === undefined) return false;
+      
+      // Check if the placed letter matches the grid
+      return gameVars.current?.grid[gridY][gridX] === tileLetter;
+    });
+    
+    if (allCorrect) {
+      // Level completed
+      scene.add.text(400, 400, 'Level Complete!', {
+        fontSize: '32px',
+        color: '#2ecc71',
+        fontFamily: 'Arial'
+      }).setOrigin(0.5);
+      
+      // Add next level button
+      scene.add.text(400, 450, 'Next Level', {
+        fontSize: '24px',
+        color: '#ffffff',
+        backgroundColor: '#3498db',
+        padding: { x: 20, y: 10 },
+        fontFamily: 'Arial'
+      })
+        .setOrigin(0.5)
+        .setInteractive()
+        .on('pointerdown', () => {
+          if (gameVars.current) {
+            gameVars.current.currentLevel++;
+            startLevel(scene);
+          }
+        });
+    }
+  };
+
   // Start level function
   const startLevel = (scene: Phaser.Scene) => {
     if (!gameVars.current) return;
@@ -171,68 +303,106 @@ const PuzzleGame: React.FC = () => {
     gameVars.current.letterTiles = [];
     gameVars.current.draggedTile = null;
 
-    // Get current level word
+    // Get current level words
     const difficulty = gameVars.current.currentLevel < 3 ? 'easy' : 
                      gameVars.current.currentLevel < 6 ? 'medium' : 'hard';
-    const wordData = wordLists[difficulty][gameVars.current.currentLevel % 3];
-    gameVars.current.currentWord = wordData.word;
+    const currentWords = [...wordLists[difficulty]];
+    gameVars.current.currentWords = currentWords;
+    
+    // Initialize grid with words
+    gameVars.current.grid = initGrid(currentWords);
     
     // Clear previous hint if exists
     if (gameVars.current.hintText) {
       gameVars.current.hintText.destroy();
     }
     
-    // Create new hint text
-    gameVars.current.hintText = scene.add.text(400, 100, `Hint: ${wordData.hint}`, {
-      fontSize: '18px',
-      color: '#555',
-      fontFamily: 'Arial',
-      align: 'center',
-      wordWrap: { width: 700, useAdvancedWrap: true }
-    }).setOrigin(0.5);
-
-    // Create word slots
-    const wordLength = gameVars.current.currentWord.length;
-    const startX = 400 - ((wordLength * 60) / 2);
+    // Create hints text
+    const hintsText = currentWords.map((word, index) => 
+      `${index + 1}. ${word.hint}`
+    ).join('\n');
     
-    // Create slots for each letter
-    for (let i = 0; i < wordLength; i++) {
-      const slot = scene.add.rectangle(
-        startX + (i * 60),
-        200,
-        50,
-        50,
-        0xffffff,
-        1
-      )
-        .setStrokeStyle(2, 0x333333)
-        .setInteractive()
-        .on('pointerdown', () => onSlotClick(i));
-      
-      gameVars.current.wordSlots.push(slot);
-      slot.setData('hasTile', false);
-      slot.setData('tileLetter', null);
+    gameVars.current.hintText = scene.add.text(
+      gameVars.current.gridOffset.x + gameVars.current.gridSize.width * gameVars.current.cellSize + 20, 
+      gameVars.current.gridOffset.y, 
+      `Hints:\n${hintsText}`, 
+      {
+        fontSize: '14px',
+        color: '#555',
+        fontFamily: 'Arial',
+        align: 'left',
+        wordWrap: { width: 200, useAdvancedWrap: true }
+      }
+    );
+
+    // Create grid slots
+    const { cellSize, gridOffset, gridSize } = gameVars.current;
+    
+    // Draw grid and create slots
+    for (let y = 0; y < gridSize.height; y++) {
+      for (let x = 0; x < gridSize.width; x++) {
+        // Skip empty cells
+        if (!gameVars.current.grid[y][x]) continue;
+        
+        const slotX = gridOffset.x + x * cellSize + cellSize / 2;
+        const slotY = gridOffset.y + y * cellSize + cellSize / 2;
+        
+        const slot = scene.add.rectangle(
+          slotX,
+          slotY,
+          cellSize - 4,
+          cellSize - 4,
+          0xffffff,
+          1
+        )
+          .setStrokeStyle(1, 0xcccccc)
+          .setInteractive()
+          .on('pointerdown', () => onSlotClick(x, y));
+        
+        // Store grid position in slot data
+        slot.setData('gridX', x);
+        slot.setData('gridY', y);
+        slot.setData('hasTile', false);
+        slot.setData('tileLetter', null);
+        
+        gameVars.current.wordSlots.push(slot);
+        
+        // Add grid coordinates (for debugging)
+        scene.add.text(
+          slotX - cellSize/2 + 2, 
+          slotY - cellSize/2 + 2, 
+          `${x},${y}`, 
+          { fontSize: '8px', color: '#ccc' }
+        );
+      }
     }
 
+    // Create letter tiles from all words
+    const allLetters = currentWords.flatMap(wordData => wordData.word.split(''));
+    const uniqueLetters = [...new Set(allLetters)];
+    const letters = shuffleArray(uniqueLetters);
+    
     // Create letter tiles
-    const letters = shuffleArray([...gameVars.current.currentWord.split('')]);
-    const tilesStartX = 400 - ((letters.length * 60) / 2);
+    const tilesStartX = 100;
+    const tilesStartY = gridOffset.y + gridSize.height * cellSize + 30;
     
     letters.forEach((letter, index) => {
       const tile = scene.add.text(
-        tilesStartX + (index * 60),
-        300,
+        tilesStartX + (index * (cellSize + 10)),
+        tilesStartY,
         letter,
         {
-          fontSize: '24px',
+          fontSize: '20px',
           color: '#333',
           fontFamily: 'Arial',
           backgroundColor: '#aaccff',
-          padding: { x: 15, y: 10 },
+          padding: { x: 10, y: 8 },
         }
       )
         .setOrigin(0.5)
         .setInteractive()
+        .setData('originalX', tilesStartX + (index * (cellSize + 10)))
+        .setData('originalY', tilesStartY)
         .on('pointerdown', () => onTileDragStart(tile))
         .on('pointerup', () => onTileDragEnd(scene))
         .on('pointerout', () => onTileDragEnd(scene))
@@ -247,22 +417,58 @@ const PuzzleGame: React.FC = () => {
     });
   };
 
-  // Sample word list with difficulty levels
+  // Sample word list with difficulty levels and positions
   const wordLists: WordLists = {
     easy: [
-      { word: 'APPLE', hint: 'A common red or green fruit' },
-      { word: 'TIGER', hint: 'A large wild cat with stripes' },
-      { word: 'MUSIC', hint: 'Vocal or instrumental sounds' },
+      { 
+        word: 'APPLE', 
+        hint: 'A common red or green fruit',
+        position: { x: 1, y: 1, direction: 'horizontal' }
+      },
+      { 
+        word: 'TEA', 
+        hint: 'A hot drink made from leaves',
+        position: { x: 3, y: 0, direction: 'vertical' }
+      },
+      { 
+        word: 'PEN', 
+        hint: 'Used for writing with ink',
+        position: { x: 1, y: 3, direction: 'vertical' }
+      },
     ],
     medium: [
-      { word: 'BANANA', hint: 'A long curved fruit with yellow skin' },
-      { word: 'ELEPHANT', hint: 'A large mammal with a trunk' },
-      { word: 'UMBRELLA', hint: 'Used to protect from rain' },
+      { 
+        word: 'BANANA', 
+        hint: 'A long curved fruit with yellow skin',
+        position: { x: 2, y: 2, direction: 'horizontal' }
+      },
+      { 
+        word: 'ELEPHANT', 
+        hint: 'A large mammal with a trunk',
+        position: { x: 1, y: 1, direction: 'vertical' }
+      },
+      { 
+        word: 'UMBRELLA', 
+        hint: 'Used to protect from rain',
+        position: { x: 5, y: 1, direction: 'vertical' }
+      },
     ],
     hard: [
-      { word: 'KALEIDOSCOPE', hint: 'Optical instrument with changing patterns' },
-      { word: 'EXTRAVAGANZA', hint: 'Elaborate and spectacular display' },
-      { word: 'QUINTESSENCE', hint: 'The most perfect or typical example' },
+      { 
+        word: 'KALEIDOSCOPE', 
+        hint: 'Optical instrument with changing patterns',
+        position: { x: 0, y: 0, direction: 'horizontal' }
+      },
+      { 
+        word: 'EXTRAVAGANZA', 
+        hint: 'Elaborate and spectacular display',
+        position: { x: 4, y: 2, direction: 'vertical' }
+      },
+      { 
+        word: 'QUINTESSENCE', 
+        hint: 'The most perfect or typical example',
+        position: { x: 6, y: 0, direction: 'horizontal' }
+      },
     ]
   };
 
