@@ -168,8 +168,14 @@ export default function WordFinder({ words }: { words: string[] }) {
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col items-center py-8 px-4">
       <Head>
-        <title>Word Finder - Find Words with Specific Letters</title>
-        <meta name="description" content="Find English words containing specific letters" />
+        <title>Wordle Solver - Find the Perfect Word for Your Puzzle</title>
+        <meta name="description" content="The ultimate Wordle helper. Find the perfect word with our powerful Wordle Solver tool. Visit wordlesolver.help for more." />
+        <meta name="keywords" content="wordle solver, wordle helper, wordle finder, wordle answers, wordle cheats, wordlesolver.help" />
+        <link rel="canonical" href="https://wordlesolver.help" />
+        <meta property="og:title" content="Wordle Solver - Find the Perfect Word for Your Puzzle" />
+        <meta property="og:description" content="The ultimate Wordle helper. Find the perfect word with our powerful Wordle Solver tool." />
+        <meta property="og:url" content="https://wordlesolver.help" />
+        <meta property="og:type" content="website" />
       </Head>
 
       <div className="w-full max-w-3xl">
@@ -184,8 +190,9 @@ export default function WordFinder({ words }: { words: string[] }) {
                 <path d="M16 8L8 16" stroke="#2563EB" strokeWidth="2" strokeLinecap="round"/>
               </svg>
             </div>
-            <h1 className="text-3xl md:text-4xl font-bold text-gray-800 mb-1">Word Finder</h1>
-            <p className="text-gray-600">Find words containing specific letters</p>
+            <h1 className="text-3xl md:text-4xl font-bold text-gray-800 mb-1">Wordle Solver</h1>
+            <p className="text-gray-600">Your ultimate Wordle puzzle assistant</p>
+            <p className="text-sm text-gray-500 mt-2">wordlesolver.help</p>
           </div>
         </header>
 
@@ -529,6 +536,7 @@ export default function WordFinder({ words }: { words: string[] }) {
         <footer className="text-center text-sm text-gray-500 mt-12">
           <div className="flex flex-col items-center">
             <p>Type letters to find words. Use advanced options to refine your search.</p>
+            <p className="mt-2 text-xs text-gray-400">© {new Date().getFullYear()} wordlesolver.help - Your trusted Wordle assistant</p>
             
           </div>
         </footer>

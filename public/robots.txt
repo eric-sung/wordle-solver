@@ -1,0 +1,13 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://wordlesolver.help/sitemap.xml
+
+# Block crawling of development files
+Disallow: /_next/
+Disallow: /api/
+Disallow: /*.json
+Disallow: /*.xml$
+
+# Rate limiting
+Crawl-delay: 10
