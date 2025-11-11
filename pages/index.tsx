@@ -413,18 +413,123 @@ export default function WordFinder({ words }: { words: string[] }) {
           </div>
         </main>
 
+        {/* Website Introduction */}
+        <div className="bg-white rounded-lg shadow-md p-8 mb-8 text-center">
+          <div className="max-w-3xl mx-auto">
+            <h2 className="text-3xl font-bold text-gray-800 mb-6">Welcome to Wordle Solver</h2>
+            <div className="prose prose-lg text-gray-600 mb-6 text-left">
+              <p className="mb-4">
+                Wordle Solver is your ultimate companion for solving Wordle puzzles efficiently. Whether you're stuck on a challenging word or looking to improve your solving strategy, our powerful tool helps you find the perfect words based on the letters you've discovered.
+              </p>
+              <p className="mb-4">
+                Our solver uses a comprehensive dictionary of English words and smart filtering to help you narrow down the possibilities. With advanced search options and real-time results, you'll never be at a loss for words again.
+              </p>
+              <p>
+                Perfect for both casual players and Wordle enthusiasts, our tool is designed to be intuitive and easy to use while providing powerful features to enhance your Wordle experience.
+              </p>
+            </div>
+            <div className="mt-8 grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div className="p-4 bg-blue-50 rounded-lg">
+                <div className="text-blue-600 mb-2">
+                  <svg className="w-8 h-8 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                  </svg>
+                </div>
+                <h3 className="font-semibold text-lg text-gray-800 mb-1">Lightning Fast</h3>
+                <p className="text-gray-600 text-sm">Get instant results as you type</p>
+              </div>
+              <div className="p-4 bg-green-50 rounded-lg">
+                <div className="text-green-600 mb-2">
+                  <svg className="w-8 h-8 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"></path>
+                  </svg>
+                </div>
+                <h3 className="font-semibold text-lg text-gray-800 mb-1">Smart Filters</h3>
+                <p className="text-gray-600 text-sm">Advanced options for precise searching</p>
+              </div>
+              <div className="p-4 bg-purple-50 rounded-lg">
+                <div className="text-purple-600 mb-2">
+                  <svg className="w-8 h-8 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
+                  </svg>
+                </div>
+                <h3 className="font-semibold text-lg text-gray-800 mb-1">Privacy First</h3>
+                <p className="text-gray-600 text-sm">No tracking, just pure word solving</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* How to Use the Wordle Solver Section */}
+        <div className="bg-white rounded-lg shadow-md p-6 mb-8">
+          <h2 className="text-2xl font-bold text-gray-800 mb-6">How to Use the Wordle Solver</h2>
+          <div className="grid md:grid-cols-2 gap-6">
+            <div className="space-y-6">
+              <div className="flex items-start">
+                <div className="flex-shrink-0 h-8 w-8 bg-blue-100 rounded-full flex items-center justify-center text-blue-600 font-medium mr-3">1</div>
+                <div>
+                  <h3 className="font-semibold text-gray-900 mb-1">Enter Known Letters</h3>
+                  <p className="text-gray-600">Type in the letters you've found in the Wordle puzzle. You can enter them in any order if you're not sure of their position.</p>
+                </div>
+              </div>
+              <div className="flex items-start">
+                <div className="flex-shrink-0 h-8 w-8 bg-blue-100 rounded-full flex items-center justify-center text-blue-600 font-medium mr-3">2</div>
+                <div>
+                  <h3 className="font-semibold text-gray-900 mb-1">Use Advanced Options</h3>
+                  <p className="text-gray-600">Click "Advanced Options" to filter by word length or search mode (starts with, ends with, exact match).</p>
+                </div>
+              </div>
+            </div>
+            <div className="space-y-6">
+              <div className="flex items-start">
+                <div className="flex-shrink-0 h-8 w-8 bg-blue-100 rounded-full flex items-center justify-center text-blue-600 font-medium mr-3">3</div>
+                <div>
+                  <h3 className="font-semibold text-gray-900 mb-1">Review Results</h3>
+                  <p className="text-gray-600">Browse through the filtered words organized by length. Click on any result to see more details.</p>
+                </div>
+              </div>
+              <div className="flex items-start">
+                <div className="flex-shrink-0 h-8 w-8 bg-blue-100 rounded-full flex items-center justify-center text-blue-600 font-medium mr-3">4</div>
+                <div>
+                  <h3 className="font-semibold text-gray-900 mb-1">Refine Your Search</h3>
+                  <p className="text-gray-600">As you get more information from Wordle, update your search to narrow down the possibilities.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Wordle Tips and Tricks Section */}
+        <div className="bg-white rounded-lg shadow-md p-6 mb-8">
+          <h2 className="text-2xl font-bold text-gray-800 mb-6">Wordle Tips and Tricks</h2>
+          <div className="grid md:grid-cols-2 gap-6">
+            <div className="space-y-6">
+              <div className="p-4 bg-blue-50 rounded-lg border-l-4 border-blue-500">
+                <h3 className="font-semibold text-blue-800 mb-2">Start with Vowel-Rich Words</h3>
+                <p className="text-blue-700">Begin with words like 'ADIEU' or 'AUDIO' to quickly identify which vowels are in the target word.</p>
+              </div>
+              <div className="p-4 bg-green-50 rounded-lg border-l-4 border-green-500">
+                <h3 className="font-semibold text-green-800 mb-2">Use Common Consonants</h3>
+                <p className="text-green-700">Early guesses should include common consonants like R, S, T, L, N, and C to maximize information gain.</p>
+              </div>
+            </div>
+            <div className="space-y-6">
+              <div className="p-4 bg-yellow-50 rounded-lg border-l-4 border-yellow-500">
+                <h3 className="font-semibold text-yellow-800 mb-2">Eliminate Possibilities</h3>
+                <p className="text-yellow-700">Use each guess to eliminate as many letter possibilities as possible, even if the word seems unlikely.</p>
+              </div>
+              <div className="p-4 bg-purple-50 rounded-lg border-l-4 border-purple-500">
+                <h3 className="font-semibold text-purple-800 mb-2">Watch Letter Positioning</h3>
+                <p className="text-purple-700">Pay attention to which letters are in the correct position and which are in the word but in the wrong spot.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <footer className="text-center text-sm text-gray-500 mt-12">
           <div className="flex flex-col items-center">
-            <div className="w-10 h-10 bg-blue-600 rounded-xl flex items-center justify-center mb-3">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <path d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22Z" fill="white"/>
-                <path d="M12 6V18M6 12H18M8 8L16 16M16 8L8 16" stroke="#2563EB" strokeWidth="2" strokeLinecap="round"/>
-              </svg>
-            </div>
             <p>Type letters to find words. Use advanced options to refine your search.</p>
-            <p className="mt-1">
-              Word Finder © {new Date().getFullYear()} - Built with Next.js and TypeScript
-            </p>
+            
           </div>
         </footer>
       </div>
