@@ -16,26 +16,13 @@ export default function Document() {
         <link rel="manifest" href="/site.webmanifest" />
         <meta name="theme-color" content="#2563EB" />
 
-        {/* Preconnect & Preload */}
+        {/* Google Fonts */}
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
           href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
-          rel="preload"
-          as="style"
-          onLoad={() => {
-            const link = document.querySelector('link[href*="Inter:wght@"]');
-            if (link) {
-              link.setAttribute('rel', 'stylesheet');
-            }
-          }}
+          rel="stylesheet"
         />
-        <noscript>
-          <link
-            href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
-            rel="stylesheet"
-          />
-        </noscript>
 
         {/* SEO Meta Tags */}
         <meta name="author" content="Wordle Solver Team" />
@@ -61,7 +48,7 @@ export default function Document() {
         <meta name="application-name" content="Wordle Solver" />
         
         {/* Preload critical assets */}
-        <link rel="preload" href="/_next/static/css/app/layout.css" as="style" />
+        {/* Removed non-existent CSS preload */}
       </Head>
       <body className="bg-white text-gray-900">
         <Main />
