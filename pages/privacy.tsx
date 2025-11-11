@@ -65,7 +65,7 @@ export default function Privacy() {
             <p className="text-gray-700">
               If you have any questions about this Privacy Policy, please contact us at:
             </p>
-            <p className="text-blue-600 mt-2">contact@wordfinder.example.com</p>
+            <p className="text-blue-600 mt-2">contact@wordlesolver.help</p>
           </section>
         </div>
 
